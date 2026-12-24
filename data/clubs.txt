@@ -1,0 +1,159 @@
+// One club per line: name|code|venue|places|colour 1 and 2|strength|country code, only when it differs from the division
+// "== key name" starts a division. "== pool key" holds clubs of the level below: names only, their squads are invented if they come up.
+== pt
+FC Porto|POR|Dragão Arena|2179|#0a4fb4 #ffffff|87
+SL Benfica|SLB|Pavilhão Fidelidade|2400|#d4141c #ffffff|86.5
+OC Barcelos|OCB|Pavilhão Municipal de Barcelos|2500|#111111 #e2231a|86
+Sporting CP|SCP|Pavilhão João Rocha|3000|#0b7a3b #ffffff|85.5
+UD Oliveirense|UDO|Pavilhão Dr. Salvador Machado|1800|#c8102e #ffffff|84.5
+HC Braga|HCB|Pavilhão das Goladas|1000|#c4122f #ffffff|81
+AD Valongo|ADV|Pavilhão Municipal de Valongo|1500|#1c5a9c #ffffff|79.5
+Juventude Pacense|JPA|Pavilhão Municipal de Paços de Ferreira|900|#f2c200 #14532d|78.5
+Candelária SC|CAN|Pavilhão da Candelária|700|#ffffff #cf1f2e|77.5
+AD Sanjoanense|ADS|Pavilhão dos Desportos|1500|#15181c #ffffff|77.5
+SC Tomar|SCT|Pavilhão Municipal Patrícia Sampaio|1200|#1f7a3f #ffffff|76.5
+Riba d'Ave HC|RAV|Pavilhão do Parque das Tílias|900|#2b6cb8 #ffffff|76
+Juventude de Viana|JVI|Pavilhão Municipal José Natário|1500|#1a1a1a #f3c100|75.5
+AD Oeiras|OEI|Pavilhão Municipal de Oeiras|800|#f0b400 #1b3b7a|74
+== pt2 N
+CD Póvoa|POV|Pavilhão Municipal da Póvoa|1000|#c4161c #ffffff|70.5
+Famalicense AC|FAM|Pavilhão Municipal de Famalicão|1500|#1d4f9c #ffffff|70.5
+CH Carvalhos|CAR|Pavilhão dos Carvalhos|800|#1e7a46 #ffffff|70
+HA Cambra|HAC|Pavilhão de Vale de Cambra|900|#b3141b #ffffff|67.5
+AA Espinho|AAE|Pavilhão Arquiteto Jerónimo Reis|900|#1a1a1a #ffffff|66
+AD Valongo B|ADVB|Pavilhão Municipal de Valongo|500|#1c5a9c #ffffff|64.5
+FC Porto B|PORB|Pavilhão Municipal de Fânzeres|700|#0a4fb4 #ffffff|65.5
+ADJ Vila Praia|AVP|Pavilhão de Vila Praia de Âncora|600|#1560a8 #f3d000|65
+CRPF Lavra|LAV|Pavilhão de Lavra|600|#176f3f #ffffff|64.5
+HC Mealhada|MEA|Pavilhão Municipal da Mealhada|700|#0f4c97 #f0c419|64
+Termas OC|TER|Pavilhão das Termas|600|#19735d #ffffff|64
+UD Oliveirense B|UDOB|Pavilhão Dr. Salvador Machado|500|#c8102e #ffffff|63.5
+OC Barcelos B|OCBB|Pavilhão Municipal de Barcelos|600|#111111 #e2231a|63.5
+Académica de Coimbra|AAC|Pavilhão Eng. Jorge Anjinho|1000|#101010 #ffffff|63
+== pt2 S
+HC Turquel|TUR|Pavilhão Gimnodesportivo de Turquel|1200|#0f7a43 #ffffff|72.5
+SC Marinhense|MAR|Pavilhão do SC Marinhense|900|#c9161d #1a1a1a|68.5
+Alenquer e Benfica|ALQ|Pavilhão Zeca Carmo e João Lota|700|#cf1b22 #ffffff|68
+Parede FC|PAR|Pavilhão Fernando Lopes Graça|600|#1b1b1b #ffffff|66.5
+Paço de Arcos|CPA|Pavilhão do CD Paço de Arcos|900|#0f4f9e #f1c40f|66.5
+AA Alcobacense|ALC|Pavilhão Municipal de Alcobaça|700|#123f8c #ffffff|66
+AE Física|FIS|Pavilhão da Física, Torres Vedras|900|#c21a20 #ffffff|66
+HCP Grândola|GRA|Pavilhão Municipal de Grândola|700|#1a4fa0 #f2c200|65.5
+GD Criar-T|CRT|Pavilhão Municipal Leonel Fernandes|600|#e07a12 #1a1a1a|64.5
+GRF Murches|MUR|Pavilhão Desportivo de Murches|600|#14804a #ffffff|64.5
+SL Benfica B|SLBB|Pavilhão Fidelidade|600|#d4141c #ffffff|65
+AJ Salesiana|SAL|Pavilhão dos Salesianos do Estoril|700|#15539e #ffd400|64
+Sporting CP B|SCPB|Pavilhão do SG Sacavenense|600|#0b7a3b #ffffff|63.5
+APAC Tojal|TOJ|Pavilhão do Tojal|500|#6b1f7a #ffffff|62.5
+== es
+Barça|BAR|Palau Blaugrana|7500|#a50044 #004d98|87
+HC Liceo|LIC|Palacio de los Deportes de Riazor|4400|#0f7f4f #ffffff|85.5
+Reus Deportiu|REU|Palau d'Esports de Reus|2300|#c8102e #111111|85
+Igualada HC|IGU|Les Comes|3500|#0b4ea2 #ffffff|85
+CP Calafell|CAL|Pavelló Joan Ortoll|1400|#0d6b3c #ffffff|83.5
+CE Lleida|LLE|Pavelló Onze de Setembre|2000|#1d3f94 #ffffff|82.5
+CP Voltregà|VOL|Pavelló Oficial de Voltregà|1500|#ffffff #1b4f9c|82
+CE Noia|NOI|Pavelló Olímpic de Noia|1200|#1a1a1a #d6b45a|80.5
+PAS Alcoi|ALO|Pabellón Francisco Laporta|1500|#1f58b0 #ffffff|80
+CH Lloret|LLO|Pavelló Municipal d'El Molí|900|#0c6fb6 #ffd200|76.5
+Rivas Las Lagunas|RIV|Pabellón Cerro del Telégrafo|1200|#13865a #ffffff|76
+SHUM Maçanet|MAC|Pavelló Municipal de Maçanet|700|#c91a2c #ffd000|75
+CH Caldes|CLD|Pavelló Torre Roja|900|#cc1f2f #ffffff|73.5
+CP Vilafranca|VIL|Pavelló Municipal d'Hoquei|1300|#b01530 #f0c000|72.5
+== it
+Hockey Trissino|TRI|PalaDante|1500|#1b3f8b #ffffff|83.5
+Hockey Bassano 1954|BAS|PalaUbroker|2200|#e4b400 #b21f24|83.5
+Hockey Novara|NOV|PalaDal Lago|2500|#0b5cae #ffffff|80
+Hockey Valdagno|VAL|PalaLido|1500|#ffffff #1257a8|79.5
+Amatori Lodi|LOD|PalaCastellotti|2400|#f3c500 #c3151c|79
+CGC Viareggio|VIA|PalaBarsacchi|1500|#101010 #ffffff|78.5
+HRC Monza|MON|PalaRovagnati|1500|#d0101a #ffffff|78
+Follonica Hockey|FOL|PalaArmeni|1300|#1478c8 #ffffff|76
+Hockey Forte dei Marmi|FDM|PalaForte|1500|#c9131e #1d418f|75.5
+Hockey Sarzana|SAR|PalaTerzi Vecchio Mercato|1000|#101010 #d8232a|75.5
+HC Castiglione|CAS|Palazzetto Casa Mora|800|#1d6fc0 #f2f2f2|71.5
+Pumas Viareggio|PUM|Palestra Dorando Petri|500|#f07c00 #101010|70.5
+Roller Matera|MAT|Tensostruttura di Matera|700|#1b62b5 #ffffff|69.5
+== fr
+La Vendéenne|VEN|Salle de la Montparière|1000|#c51a22 #ffffff|79.5
+Dinan Quévert HC|QUE|Salle Némée|1000|#f3c200 #15181c|79
+SCRA Saint-Omer|SCRA|Complexe Sportif du Brockus|1200|#101c4a #ffffff|79
+SA Mérignac|MER|Salle Bourran|700|#8c1d2d #ffffff|73
+CS Noisy-le-Grand|NOY|Gymnase des Yvris|700|#1c3f94 #f0c020|72.5
+US Coutras|COU|Salle Léo Lagrange|800|#c9141f #ffffff|72
+CP Roubaix|ROU|Salle du Parc des Sports|700|#2a2a2a #ffffff|72
+PA Créhen|CRE|Salle des Sports de Créhen|600|#0f7c4a #ffffff|71
+Nantes ARH|NAN|Complexe Sportif Mangin|700|#f4d000 #117a3d|69
+SPRS Ploufragan|PLO|Salle du Haut Champ|700|#1767b5 #ffffff|68.5
+Poiré Roller|POI|Salle de l'Idonnière|700|#13407f #e8b500|68
+US Villejuif|VJF|Gymnase Daniel Féry|600|#d3131f #1a1a1a|66
+== eu
+RHC Wimmis|WIM|Herrenmattehalle|500|#d8232a #ffffff|71.5|SUI
+RHC Diessbach|DIE|Sporthalle Diessbach|500|#ffd200 #111111|70|SUI
+RC Biasca|BIA|Pista di Biasca|500|#1b4fa0 #ffffff|68.5|SUI
+Pully RHC|PUL|Collège Arnold Reymond|400|#c71f2c #ffffff|67.5|SUI
+RHC Wolfurt|WOL|Hockeyhalle Wolfurt|500|#e2001a #ffffff|67|AUT
+Montreux HC|MTX|Salle du Pierrier|600|#f0c000 #b4161d|66|SUI
+RSC Uttigen|UTT|Rollhockeyhalle Uttigen|500|#157a3c #ffffff|66|SUI
+SC Thunerstern|THU|MUR Halle|400|#d2141c #ffffff|64.5|SUI
+RSC Cronenberg|CRO|Alfred-Henckels-Halle|900|#0f8a45 #ffffff|69.5|GER
+SK Germania Herringen|HER|Glückauf-Arena|600|#c2161e #ffffff|69|GER
+TuS Düsseldorf-Nord|DUS|Rollsporthalle Eckenerstraße|600|#c9151b #ffffff|67.5|GER
+IGR Remscheid|REM|Sporthalle Hackenberg|500|#1b4d9c #ffffff|64.5|GER
+RESG Walsum|WAL|Sporthalle Beckersloh|600|#d61c24 #111111|64.5|GER
+RHC Recklinghausen|REC|Vestische Arena|500|#1c5bb0 #ffffff|64|GER
+King's Lynn RHC|KLY|Alive Lynnsport|400|#1d2f7a #f2c200|64|ENG
+Herne Bay United|HBU|Herne Bay Pier Sports Centre|500|#d11f2a #ffffff|63|ENG
+== pool pt N
+HC Penafiel|PEN|Pavilhão Municipal de Penafiel|800|#c21d24 #ffffff|62
+HC Fão|FAO|Pavilhão de Fão|600|#157a48 #ffffff|61
+HC Maia|MAI|Pavilhão Municipal da Maia|800|#1d57ab #ffffff|60.5
+HC Marco|MCO|Pavilhão Municipal do Marco|700|#111111 #f0c000|60.5
+GDC Fânzeres|FAN|Pavilhão Municipal de Fânzeres|700|#d4a800 #1a1a1a|60
+CAR Taipense|TAI|Pavilhão das Taipas|600|#c8151d #ffffff|61
+Valença HC|VLN|Pavilhão Municipal de Valença|600|#1868b0 #ffffff|60.5
+CP Sobreira|SOB|Pavilhão da Sobreira|500|#2a7f3a #ffffff|60
+ACD Gulpilhares|GUL|Pavilhão de Gulpilhares|600|#1a1a1a #ffffff|59.5
+ACR Pessegueiro|PES|Pavilhão de Pessegueiro do Vouga|500|#e06f10 #ffffff|60
+== pool pt S
+HC Sintra|SIN|Pavilhão de Monte Santos|700|#15499a #ffffff|62
+HC Os Tigres|TIG|Pavilhão dos Patudos, Almeirim|700|#ef8a00 #111111|62
+SC Torres|TOR|Pavilhão da Física|600|#b0151d #ffffff|60
+GD Sesimbra|SES|Pavilhão do GD Sesimbra|600|#0f63a9 #ffffff|61
+Biblioteca IR|BIR|Pavilhão da Biblioteca|500|#6a1b2a #ffffff|60
+UD Vilafranquense|VFX|Pavilhão do Cevadeiro|600|#b71c2c #ffffff|60
+GDS Cascais|GDC|Pavilhão Guilherme Pinto Basto|600|#0c8b8b #ffffff|60
+UF Entroncamento|ENT|Pavilhão Municipal do Entroncamento|600|#1e4fa3 #ffffff|60
+Juventude Ouriense|OUR|Pavilhão Municipal de Ourém|600|#cf1c26 #ffffff|61
+Juventude Azeitonense|AZE|Pavilhão de Azeitão|500|#1c7f3d #ffffff|59.5
+== pool es
+CP Manlleu|MNL|Pavelló Municipal de Manlleu|800|#1c6bb8 #ffffff|72
+CH Mataró|MTR|Pavelló Josep Mora|900|#111111 #f0c000|70
+CP Vic|VIC|Pavelló Olímpic de Vic|1000|#c7151f #ffffff|71
+CP Tordera|TDR|Pavelló Municipal de Tordera|600|#f0b800 #1a3b8b|70
+CAA Dominicos|DOM|Pabellón de los Dominicos|800|#ffffff #111111|71
+CP Alcobendas|ACB|Pabellón Municipal de Alcobendas|900|#1f8a4c #ffffff|71
+CE Vendrell|EVE|Pavelló del Club|1000|#2c67b1 #ffffff|71
+CH Palafrugell|PAL|Pavelló Municipal de Palafrugell|700|#d1202a #ffd000|70
+Girona CH|GIR|Pavelló de Palau-sacosta|900|#d01f2b #ffffff|71
+PHC Sant Cugat|SCU|Zona Esportiva Municipal|700|#13813e #ffffff|70
+HC Sant Just|SJU|Complex La Bonaigua|600|#5b1f78 #ffffff|71
+Cerdanyola CH|CER|Pavelló Can Xarau|700|#1c7a3a #ffffff|71
+== pool it
+Hockey Breganze|BRE|PalaFerrarin|1300|#c81b22 #111111|71
+Hockey Sandrigo|SAN|PalaSandrigo|800|#1b5db0 #f0c000|69.5
+Hockey Thiene|THI|PalaCeccato|700|#c7131d #1a3f91|68
+Amatori Vercelli|VER|PalaPregnolato|1200|#f0c000 #111111|68.5
+Hockey Scandiano|SCA|PalaRegnani|800|#d51c25 #1c4a9c|69
+CRESH Eboli|EBO|PalaDirceu|1200|#1672c0 #ffffff|67.5
+Roller Bassano|RBA|PalaDue|700|#1b1b1b #e4b400|67.5
+Seregno Hockey|SER|PalaSomaschini|900|#2170b8 #ffffff|68
+Correggio Hockey|COR|PalaPietri|800|#d11d23 #ffffff|68
+Montecchio Precalcino|MPR|PalaVaccari|600|#b71e2b #ffffff|69
+== pool fr
+RHC Lyon|LYO|Halle Clemenceau|600|#1b3d8f #ffffff|68
+RAC Saint-Brieuc|STB|Salle de Brézillet|600|#1b72b9 #ffd500|66
+HC Tourcoing|TOU|Salle du Fresnoy|600|#111111 #ffffff|66
+AS Pont-de-Metz|PDM|Salle Polyvalente|500|#c51f27 #ffffff|66
+ROC Vaulx-en-Velin|VAU|Gymnase Croizat|500|#d42a1e #1a1a1a|65.5
+Gazinet-Cestas|GAZ|Salle du Bouzet|600|#0f7f4a #ffffff|66

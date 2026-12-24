@@ -1,0 +1,17 @@
+{
+  "name": "hp-manager",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline rink hockey (hóquei em patins) management game for Android, season 2026/27",
+  "scripts": {
+    "gen": "node tools/gen-data.mjs",
+    "build": "node tools/gen-data.mjs && node tools/build.mjs",
+    "test": "node tools/gen-data.mjs && node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/barlow": "^5.0.0",
+    "@fontsource/barlow-condensed": "^5.0.0",
+    "esbuild": "^0.25.0"
+  }
+}

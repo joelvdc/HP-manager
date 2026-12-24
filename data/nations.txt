@@ -1,0 +1,16 @@
+// Code|country|name pool (see src/engine/player.js)
+POR|Portugal|pt
+ESP|Spain|es
+ITA|Italy|it
+FRA|France|fr
+ARG|Argentina|ar
+GER|Germany|de
+SUI|Switzerland|de
+AUT|Austria|de
+ENG|England|en
+CHI|Chile|ar
+ANG|Angola|ang
+COL|Colombia|ar
+BRA|Brazil|pt
+NED|Netherlands|nl
+MOZ|Mozambique|ang

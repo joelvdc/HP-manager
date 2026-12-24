@@ -1,0 +1,29 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.hpmanager.game'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.hpmanager.game'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+    buildTypes {
+        // Signed with the local debug key so the APK installs straight away.
+        // Use your own key before putting it in any store.
+        release { signingConfig signingConfigs.debug }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// The game itself is app/src/main/assets/index.html, written by "npm run build".
+tasks.register('checkGame') {
+    def page = file('src/main/assets/index.html')
+    doLast { if (!page.exists()) throw new GradleException('Run "npm install && npm run build" in the project root first.') }
+}
+preBuild.dependsOn 'checkGame'
