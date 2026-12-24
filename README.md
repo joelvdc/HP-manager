@@ -14,6 +14,14 @@ An offline management game for Android about rink hockey (hóquei em patins, hoc
 
 National teams are not in the game.
 
+## Install it
+
+Download the APK from the [latest release](https://github.com/joelvdc/HP-manager/releases/latest), or add `https://github.com/joelvdc/HP-manager` to [Obtainium](https://github.com/ImranR98/Obtainium) to get updates too.
+
+## Release a new version
+
+Raise `versionCode` and `versionName` in `android/app/build.gradle`, update `RELEASE_NOTES.md` and push. `.github/workflows/release.yml` tests, builds and publishes it, signed with the key in the repository secret `SIGNING_KEYSTORE`.
+
 ## Build it
 
 You need Node 20+, a JDK 17+ and the Android SDK (platform 36).
