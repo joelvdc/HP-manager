@@ -1,0 +1,58 @@
+# Builds the app and publishes it as a GitHub release when versionName in android/app/build.gradle is new.
+# Needs the repository secret SIGNING_KEYSTORE: the signing keystore as base64 text. Without it, only the build is checked.
+name: Release
+on:
+  push:
+    branches: [main, claude/funny-curie-4zfm0a]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Read the version
+        id: v
+        run: |
+          v=$(sed -n "s/.*versionName '\([0-9.]*\)'.*/\1/p" android/app/build.gradle)
+          test -n "$v"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then echo "new=false" >> "$GITHUB_OUTPUT"; echo "::notice::Version $v is already released."; else echo "new=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Test
+        run: |
+          npm ci
+          npm test
+      - name: Put the signing key in place
+        id: key
+        env:
+          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
+        run: |
+          if [ -z "$SIGNING_KEYSTORE" ]; then echo "ok=false" >> "$GITHUB_OUTPUT"; echo "::warning::SIGNING_KEYSTORE is not set, so nothing will be published."; exit 0; fi
+          mkdir -p "$HOME/.android"
+          printf '%s' "$SIGNING_KEYSTORE" | tr -d '[:space:]' | base64 -d > "$HOME/.android/debug.keystore"
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+      - name: Build
+        run: |
+          npm run build
+          cd android && ANDROID_USER_HOME="$HOME/.android" ./gradlew --no-daemon assembleRelease
+      - name: Check that the app is signed with the right key
+        if: steps.key.outputs.ok == 'true'
+        run: |
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$signer" verify --print-certs android/app/build/outputs/apk/release/app-release.apk | tee certs.txt
+          grep -q 9e63ff6f0f46b6ba0d2c1ecdcc43ae3a83bcb331b752dc9659bc4660f19e76f7 certs.txt || { echo "::error::Wrong signing key. Phones would refuse this as an update."; exit 1; }
+      - name: Publish
+        if: steps.key.outputs.ok == 'true' && steps.v.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "HoqueiManager-$VERSION.apk"
+          gh release create "v$VERSION" "HoqueiManager-$VERSION.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Hóquei Manager $VERSION" --notes-file RELEASE_NOTES.md
