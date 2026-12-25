@@ -19,6 +19,11 @@ nav{display:flex;background:var(--pan);border-top:1px solid var(--line);flex:non
 .md{display:flex;gap:8px;flex:none;padding:8px 14px;background:var(--pan);border-top:1px solid var(--line)}.md .btn{flex:1;margin:0}.md~.toast{bottom:136px}
 .mres{padding-bottom:12px;position:sticky;bottom:-22px;margin-bottom:-22px;display:flex;gap:8px;background:var(--bg);box-shadow:0 0 0 14px var(--bg)}.mres .btn{flex:1;margin:0}
 .pl.off .nm{color:var(--mut)}
+.face{position:relative;height:368px;margin:10px 0;background:repeating-linear-gradient(90deg,#d9b27c 0 3.5%,#d3aa72 3.5% 7%,#deb985 7% 10.5%);border:5px solid #f3f5f6;border-radius:34px;overflow:hidden}
+.face:before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:#1f4e8c}.face:after{content:"";position:absolute;left:50%;top:50%;width:22%;aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid #1f4e8c;border-radius:50%}
+.fc{position:absolute;transform:translate(-50%,-50%);width:30%;text-align:center;z-index:1}.fc b{display:block;margin:0 auto;width:30px;height:26px;border-radius:9px;font:700 15px/23px var(--disp);border:1.5px solid #fff;box-shadow:0 1px 4px rgba(60,30,0,.45)}
+.fc em{display:block;font:700 14px/1.1 var(--disp);color:#1a1208;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fc .meter{width:34px;height:4px;margin:0 auto;background:rgba(20,16,10,.8)}.fc.no b{background:none;border:2px dashed rgba(26,18,8,.55);box-shadow:none}
+.fh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fh p{color:var(--mut)}
 nav button{flex:1;padding:8px 0 7px;text-align:center;font:600 12.5px var(--disp);color:var(--mut);min-height:54px;position:relative}
 nav svg{display:block;margin:0 auto 2px;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--tx);box-shadow:inset 0 3px var(--club)}

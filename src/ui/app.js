@@ -250,7 +250,7 @@ ${mine ? `<div class="btns">${u19 ? '' : `<button class="btn" data-a="renew" dat
     const nrg = x => `<span style="width:44px">${meter(x.e)}</span>`, tags = x => (x.out ? '<span class="tag bad">Sent off</span>' : x.inj ? '<span class="tag bad">Injured</span>' : x.box > m.sec ? `<span class="tag blue">${left(x.box - m.sec)}</span>` : '') + (x.bc ? ` <span class="tag blue">${x.bc} blue</span>` : '');
     return `<h2>${ttl}: ${esc(m.T[0].name)} ${live.show.seen.score.join('–')} ${esc(m.T[1].name)}</h2><p class="mut sm" style="margin:6px 0 10px">${u ? (on ? `Tap a bench player to replace ${esc(u.p.n)}, or another skater to swap positions.` : `Tap the player ${esc(u.p.n)} should replace.`) : 'Drag a bench player onto the rink, or tap one player and then the other. You can substitute as often as you like.'}${short ? ' You are a man short.' : ''}</p>
 ${why === 'half' && !live.talked ? `<section class="pan"><h3>Team talk</h3><div class="btns" style="margin-top:0"><button class="btn" data-a="talk" data-v="0">Praise</button><button class="btn" data-a="talk" data-v="1">Encourage</button><button class="btn" data-a="talk" data-v="2">Demand more</button></div></section>` : live.talked && why === 'half' ? `<p class="tag good" style="display:block;padding:8px;margin-bottom:10px;white-space:normal">${live.talked}</p>` : ''}
-<h3 class="sm" style="margin-bottom:6px">Formation</h3><div class="seg">${Object.keys(FORMS).map(f => `<button data-a="mform" data-v="${f}" class="${f === tac.form ? 'on' : ''}" aria-pressed="${f === tac.form}">${f}</button>`).join('')}</div>
+<div class="fh" style="margin:0 0 10px">${bar(G.C[t ? live.f.h : live.f.a])}<p class="sm">${planHtml(m.T[1 - t])}</p></div><h3 class="sm" style="margin-bottom:6px">Formation</h3><div class="seg">${Object.keys(FORMS).map(f => `<button data-a="mform" data-v="${f}" class="${f === tac.form ? 'on' : ''}" aria-pressed="${f === tac.form}">${f}</button>`).join('')}</div>
 ${rinkHtml(FORMS[tac.form].map(([k], i) => { const x = T.L.find(z => z.k === i); return { p: x && x.p, u: x, k: i === 0 && T.pull ? 'FW' : k }; }), live.sw, 'msel', tac.form, 'low')}
 <section class="pan"><div class="row"><h3 class="grow">Bench</h3><span class="sm mut">Energy, ability</span></div><p class="sm mut">Hold a player, then drag them onto the rink.</p>${T.B.slice().sort((a, b) => m.fit(b) - m.fit(a) || sortPos(a.p, b.p)).map(x => `<button class="pl ${live.sw === x.p.i ? 'sel' : ''}" data-a="msel" data-v="${x.p.i}" ${m.fit(x) ? '' : 'disabled style="opacity:.6"'}>${pos(x.p.p)}<span class="grow nm">${esc(x.p.n)} ${tags(x)}</span>${nrg(x)}${ov(on ? x.p.o * fam(x.p.p, m.slot(t, u)[0]) : x.p.o)}</button>`).join('')}</section>
 <div class="two">${sel('m.ment', MENT.map((x, i) => [i, x]), tac.ment, 'Mentality')}${sel('m.press', PRESS.map((x, i) => [i, x]), tac.press, 'Defence')}${sel('m.style', STYLE.map((x, i) => [i, x]), tac.style, 'Style of play')}${sel('m.rot', ROT.map((x, i) => [i, x]), tac.rot, 'Substitutions')}</div>
@@ -392,10 +392,25 @@ function whoHtml(L) {
   };
   return side(0) + side(1);
 }
+/** How a team is set up, in a few words. */
+const planHtml = T => [FORMN[T.tac.form], MENT[T.tac.ment], PRESS[T.tac.press]].map(x => `<span>${x}</span>`).join(' · ');
+const ROW = { GK: 94, DF: 81, MF: 68.5, FW: 56 }; // evenly spread, so that nobody covers a name
+/** Both teams in their formations on one rink, the manager's own at the bottom. An empty ring is somebody sitting out a suspension. */
+function facingHtml(m, L) {
+  const cols = kits(G.C[L.f.h], G.C[L.f.a]), side = t => {
+    const T = m.T[t], on = new Map(T.units.filter(x => x[1].k >= 0).map(([o, u]) => [u.k, [o, u]]));
+    return FORMS[T.tac.form].map(([ps, , y], k, F) => {
+      const z = on.get(k), pull = k === 0 && T.pull; if (pull) y = F[4][2] === .5 ? .16 : .5; let X = 50 + (y - .5) * 84, Y = ROW[pull ? 'FW' : ps]; if (t !== L.t) { X = 100 - X; Y = 100 - Y; }
+      if (!z) return `<div class="fc no" style="left:${X}%;top:${Y}%"><b></b></div>`;
+      const c = k === 0 && !pull ? (t ? '#e8792b' : '#f7d038') : cols[t]; return `<div class="fc" style="left:${X}%;top:${Y}%"><b class="num" style="background:${c};color:${ink(c)}">${z[1].r.toFixed(1)}</b><em translate="no">${esc(L.m.nm(z[0]))}</em>${meter(z[1].e)}</div>`;
+    }).join('');
+  }, head = t => `<div class="fh">${bar(G.C[t ? L.f.a : L.f.h])}<p class="sm">${planHtml(m.T[t])}</p></div>`;
+  return `<section class="pan">${head(1 - L.t)}<div class="face">${side(1 - L.t)}${side(L.t)}</div>${head(L.t)}</section>`;
+}
 /** Both teams as they stand at the moment shown, the manager's own first: who is on the rink, how tired and how good. */
 function playersHtml(m, L) {
   const row = ([, u]) => { const tag = u.out ? '<span class="tag bad">Sent off</span>' : u.inj ? '<span class="tag bad">Injured</span>' : u.box > m.sec ? `<span class="tag blue">${left(u.box - m.sec)}</span>` : ''; return `<div class="pl${u.k < 0 ? ' off' : ''}">${pos(u.p.p)}<span class="grow nm">${esc(u.p.n)} ${tag}</span>${meter(u.e)}<span class="num r sm" style="width:36px">${Math.round(u.e)}%</span><b class="num r ${u.r >= 7.3 ? 'good' : u.r < 6 ? 'bad' : ''}" style="width:30px">${u.r.toFixed(1)}</b></div>`; };
-  return [L.t, 1 - L.t].map(t => { const us = m.T[t].units, on = us.filter(x => x[1].k >= 0).sort((a, b) => a[1].k - b[1].k), off = us.filter(x => x[1].k < 0).sort((a, b) => sortPos(a[1].p, b[1].p)); return `<section class="pan"><div class="row"><h3 class="grow">${esc(m.T[t].name)}</h3><span class="sm mut">Energy, rating</span></div>${on.map(row).join('')}<h3 class="sm mut" style="margin:12px 0 4px">Bench</h3>${off.map(row).join('')}</section>`; }).join('');
+  return facingHtml(m, L) + [L.t, 1 - L.t].map(t => { const us = m.T[t].units, on = us.filter(x => x[1].k >= 0).sort((a, b) => a[1].k - b[1].k), off = us.filter(x => x[1].k < 0).sort((a, b) => sortPos(a[1].p, b[1].p)); return `<section class="pan"><div class="row"><h3 class="grow">${esc(m.T[t].name)}</h3><span class="sm mut">Energy, rating</span></div>${on.map(row).join('')}<h3 class="sm mut" style="margin:12px 0 4px">Bench</h3>${off.map(row).join('')}</section>`; }).join('');
 }
 function paint() {
   const L = live; if (!L || !$('#mhd')) return; const s = L.show, m = s.seen, hd = scoreHd(L.f, m.score, `${m.half > 2 ? 'ET ' : ''}${m.clock}`) + hud(m); if (hd !== L.hd) $('#mhd').innerHTML = L.hd = hd;
@@ -404,7 +419,7 @@ function paint() {
   if (!L.who || L.whoN !== L.log.length) { L.whoN = L.log.length; const h = whoHtml(L); if (h !== L.who) $('#who').innerHTML = L.who = h; }
   const b = $('#mb');
   if (L.tab === 'com') { if (L.dirty || L.n !== s.mode) { L.dirty = 0; L.n = s.mode; b.innerHTML = L.log.filter(e => s.mode !== '2d' || e.e || e.t < 0).slice(-60).reverse().map(e => `<div class="ev ${e.k}"><b>${e.m}</b><i style="background:${col(e.t)}"></i><span${own(e) ? ' translate="no"' : ''}>${esc(e.txt)}${e.k === 'goal' ? ` (${e.e.s[0]}–${e.e.s[1]})` : ''}</span></div>`).join(''); } }
-  else if (L.tab === 'pl') { const n = `pl${Math.floor(m.sec / 5)}.${L.log.length}.${m.T.map(T => T.units.map(([, u]) => u.p.i + ':' + u.k)).join()}`; if (L.n !== n) { L.n = n; b.innerHTML = playersHtml(m, L); } }
+  else if (L.tab === 'pl') { const n = `pl${Math.floor(m.sec / 5)}.${L.log.length}.${m.T.map(T => T.units.map(([, u]) => u.p.i + ':' + u.k) + planHtml(T)).join()}`; if (L.n !== n) { L.n = n; b.innerHTML = playersHtml(m, L); } }
   else { const mi = Math.floor(m.sec / 60); if (L.n === mi + L.tab) return; L.n = mi + L.tab;
     b.innerHTML = L.tab === 'st' ? statsHtml(m, L.f) : L.res.filter(x => x.f.k === L.f.k).map(({ f, m: o }) => { const g = o.goals.filter(z => Math.floor(evMin(z.m)) <= mi + 1), s = [g.filter(z => !z.t).length, g.filter(z => z.t).length], l = g[g.length - 1]; return `<div class="pl"><span class="grow r">${bar(G.C[f.h])}</span><b class="num c" style="min-width:44px;font:700 19px var(--disp)">${s[0]}–${s[1]}</b><span class="grow">${bar(G.C[f.a])}${l ? `<span class="sm mut" style="display:block">${l.m} ${esc(l.n)}</span>` : ''}</span></div>`; }).join('') || '<p class="mut">No other matches in this competition today.</p>'; }
 }

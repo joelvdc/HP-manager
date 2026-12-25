@@ -1,11 +1,9 @@
-Play now goes on after a missed shot, as it does in real rink hockey. Your career carries on where it was.
+See both formations while you watch a match. Your career carries on where it was.
 
-- **No more waiting after a miss.** The ball comes back off the boards, the pads or the post, and both teams go for it at once.
-- **Penalties and direct free hits.** As soon as the shot is taken, everybody races in for the rebound. The player who took it often gets there first.
-- **Goalkeepers** no longer pick up shots that miss, hit the post or are blocked, and only now and then hold on to one they save.
-- **Highlights** run on for a moment after a chance, so you see who gets the ball.
-- The Players tab now shows a substitution the moment it happens.
+- **Both teams on one rink.** The Players tab now starts with your team and the opponent facing each other in their formations, with everyone's live rating and energy. A player sitting out a card leaves an empty ring.
+- **How they are playing.** Next to each team you see its formation, mentality and defence. Opponents may change these during a match, for example when they are behind near the end.
+- **When you pause,** the opponent's line-up style is shown right above your formation buttons.
 
-There are as many goals, wins and penalties as before.
+Results, squads and ratings are worked out as before.
 
 To install, download the APK below, or add this repository to Obtainium to get updates too. Not connected with any club or federation.
