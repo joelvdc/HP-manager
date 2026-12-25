@@ -404,7 +404,7 @@ export function commit(G, f, m) {
       p.S[0]++; p.S[1] += u.g; p.S[2] += u.a; p.S[3] += u.r; if (m.score[1 - t] === 0 && p.p === 'GK') p.S[4]++; p.S[5] += u.bc;
       p.m = clamp(p.m + res * 2 + (u.r - 6.6) * 1.5, 15, 100);
       const was = p.y; p.y += u.bc;
-      if (u.red) { p.s = u.red === 2 ? 2 : 1; if (id === G.me) news(G, `${p.n} suspended`, `Sent off: out for ${p.s === 1 ? 'the next match' : 'two matches'}.`, 'inj'); }
+      if (u.red === 2) { p.s = 2; if (id === G.me) news(G, `${p.n} suspended`, 'Sent off: out for two matches.', 'inj'); } // a red card for a third blue one ends with the match
       else if (Math.floor(p.y / 4) > Math.floor(was / 4)) { p.s = 1; if (id === G.me) news(G, `${p.n} suspended`, `${p.y} blue cards this season mean one match out.`, 'inj'); }
     }
     if (real) for (const p of squad(G, id)) if (!in_.has(p.i)) { if (p.s) p.s--; if (p.o > G.C[id].rep - 2) p.m = clamp(p.m - .6, 15, 100); }

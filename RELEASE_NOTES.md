@@ -1,7 +1,5 @@
-The teams now change ends at half-time. Your career carries on where it was.
+A small correction to suspensions. Your career carries on where it was.
 
-- **Change of ends.** For the second half the teams swap sides and benches, on the 2D rink and on the small ball bar in the commentary. In extra time they start from their first-half ends and swap again halfway, as in the official rules.
-
-Results, squads and ratings are worked out as before.
+- **Third blue card in a match.** The player is still sent off, but no longer misses the next match for it, as in the official rules. A direct red card still brings a ban, and so do too many blue cards over the season.
 
 To install, download the APK below, or add this repository to Obtainium to get updates too. Not connected with any club or federation.

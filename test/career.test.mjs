@@ -35,6 +35,13 @@ test('taking charge of the U19s adds their matches, and everything can be delega
   const G = W.newGame(8); W.takeJob(G, 'POR', 'Test'); const n = G.F.filter(f => W.mySide(G, f)).length; G.ctl.j = 1; assert.ok(G.F.filter(f => W.mySide(G, f)).length > n + 10); G.ctl.a = G.ctl.j = 0; assert.equal(W.myMatch(G), undefined); assert.ok(W.nextMatch(G)); for (let i = 0; i < 30; i++) day(G);
   assert.ok(G.F.some(f => f.s && (f.h === 'POR' || f.a === 'POR')));
 });
+test('a direct red card brings a ban, a third blue card in a match does not', () => {
+  const G = W.newGame(3); W.takeJob(G, 'POR', 'Test'); const f = G.F.find(x => x.k === 'pt' && x.h === 'POR'), m = W.makeMatch(G, f); m.run();
+  const all = m.all(0), [a, b, c] = all.filter(u => u.sec && u.p.p !== 'GK'); for (const u of all) { u.red = u.bc = u.inj = 0; u.p.s = u.p.y = 0; }
+  a.red = 1; a.bc = 3; b.red = 2; c.p.y = 2; c.red = 1; c.bc = 3; G.inbox = []; W.commit(G, f, m);
+  assert.equal(G.P[a.p.i].s, 0, 'third blue card'); assert.equal(G.P[b.p.i].s, 2, 'direct red card'); assert.equal(G.P[c.p.i].s, 1, 'too many blue cards over the season');
+  assert.equal(G.inbox.filter(n => /suspended/.test(n.t)).length, 2);
+});
 test('contracts, transfers and releases keep squads and money right', () => {
   const G = W.newGame(8); W.takeJob(G, 'POR', 'Test'); const p = W.squad(G, 'OEI')[3], b = W.me(G).bal; M.move(G, p, 'POR', 5000, 200, 3); assert.equal(p.c, 'POR'); assert.equal(Math.round(W.me(G).bal), Math.round(b - 5000)); const pay = M.payoff(G, p); assert.ok(pay > 0); M.release(G, p); assert.equal(p.c, 0); assert.equal(Math.round(W.me(G).bal), Math.round(b - 5000 - pay)); assert.ok(W.freeAgents(G).includes(p));
 });
