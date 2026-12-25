@@ -453,7 +453,7 @@ export function nextDay(G) {
 }
 
 // ---------------------------------------------------------------- development
-export const FOCUS = ['Balanced', 'Attacking', 'Defending', 'Physical', 'Passing', 'Set pieces'], INTEN = ['Light', 'Normal', 'Hard'];
+export const FOCUS = ['All-round', 'Attack', 'Defence', 'Physical', 'Passing', 'Set pieces'], INTEN = ['Light', 'Normal', 'Hard'];
 const FA = [null, [SHO, DRI], [DEF, DEF], [SKA, STA], [PAS, PAS], [SET, SET]];
 export function develop(G) {
   for (const k in G.P) {

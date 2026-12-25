@@ -1,10 +1,9 @@
-Matches are livelier to watch and quicker to manage. Your career carries on where it was.
+The game now speaks Portuguese, and fixtures and tables are easier to find. Your career carries on where it was.
 
-- **New 2D match.** Players skate, mark, press and hurry back between touches. The ball comes back off the boards, players go round the back of the goal, and substitutes skate to and from the bench. Penalties, direct free hits and shoot-outs are played out one against one.
-- **Three ways to watch.** Full 2D, highlights with the build-up and commentary in between, or commentary alone. Skip jumps to half-time or the end.
-- **Drag to swap.** Drag a player onto another on the tactics rink, or hold somebody on the bench and drag them on. It works during a match too. Tapping two players still works.
-- Players who share a surname in a match are shown with an initial.
-- Messages such as "Only a goalkeeper can go in goal" now stay on screen long enough to read, and a skater can no longer end up in goal by mistake.
+- **Portuguese (Portugal).** Every screen, the news and the match commentary. The game starts in Portuguese if the phone is set to Portuguese, otherwise in English. Change it on the title screen, or at the bottom of the Club screen. News from earlier in your career changes language too.
+- **Fixtures one tap away.** The calendar button at the top right of every club screen opens all matches of the first team, the B team and the under-19s, month by month, at the next match. The Home screen shows the last result and the next three matches.
+- **Tables in groups.** The Tables screen first lists the competitions your teams play in, then the rest of your country, the European competitions, and the other countries. Each line says how the competition stands. Inside a competition you can switch straight to another of your own.
+- On the pause screen of a match, players on the rink no longer overlap.
 
 Results, squads and ratings are worked out as before.
 

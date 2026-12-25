@@ -1,5 +1,6 @@
 // Acts a Match out on a canvas. The engine decides what happens, one touch at a time; here ten skaters with speed,
 // momentum and a role move about so that it does. Nothing in this file can change a result.
+import { tr } from './i18n.js';
 import { FORMS } from '../engine/tactics.js';
 const { hypot, min, max, sin, cos, atan2, random, PI, sign, abs } = Math;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + random() * (b - a), gap = (a, b) => hypot(a.x - b.x, a.y - b.y);
@@ -304,6 +305,6 @@ export class MatchView {
     if (this.sign) this.label(this.sign, cw / 2, ch * .13, ch * .1);
     if (this.fade) { g.fillStyle = `rgba(8,14,18,${this.fade * .8})`; g.fillRect(0, 0, cw, ch); }
   }
-  label(t, x, y, size) { const g = this.g; g.font = `600 ${size}px "Barlow Condensed",sans-serif`; g.lineWidth = size * .24; g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,248,235,.88)'; g.strokeText(t, x, y); g.fillStyle = '#14100a'; g.fillText(t, x, y); }
+  label(t, x, y, size) { const g = this.g; t = tr(t); g.font = `600 ${size}px "Barlow Condensed",sans-serif`; g.lineWidth = size * .24; g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,248,235,.88)'; g.strokeText(t, x, y); g.fillStyle = '#14100a'; g.fillText(t, x, y); }
 }
 const lerpP = (a, b, k) => ({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) });

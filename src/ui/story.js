@@ -1,5 +1,6 @@
 // Decides how a match is told: which touches are acted out in 2D, and what the commentator says about the others.
 import { LEN, GOAL } from '../engine/match.js';
+import { sayLines, sideName, fill, tr } from './i18n.js';
 const any = a => a[Math.floor(Math.random() * a.length)], maybe = p => Math.random() < p;
 export const AHEAD = 7; // touches the engine plays ahead in Highlights, to see a chance coming
 
@@ -22,7 +23,7 @@ export function highlight(fs) {
   return s ? -1 : j;
 }
 
-const SAY = {
+export const SAY = {
   back: ['{T} keep it at the back.', '{h0} plays it square to {h}.', '{h} has time on the ball.', '{T} build patiently from behind their goal line.', '{h0} goes short to {h}.', 'No way through yet. {h0} turns back and finds {h}.', '{h} slows things down.'],
   mid: ['{h0} finds {h} on the halfway line.', '{h} looks up for a pass.', '{T} are moving the ball well.', '{h} glides through midfield.', '{h0} and {h} exchange passes.', '{h} picks up speed.', '{O} hold their shape and wait.'],
   flank: ['{h} has it by the boards on the {w}.', '{h0} spreads it to {h} on the {w}.', '{T} come up the {w} with {h}.', '{h} shields the ball against the boards.'],
@@ -45,9 +46,9 @@ export class Voice {
   constructor(m) { this.m = m; this.used = []; this.gap = 0; this.want = 3; this.brief = false; } // brief: say less, between highlights
   line(key, f, x = {}) {
     const nm = u => (u ? this.m.nm(u) : ''), t = ['cut', 'tackle', 'brk', 'foul'].includes(key) ? f.t : f.t0, y = f.t0 ? 1 - f.to[1] : f.to[1];
-    const v = { h: nm(f.h), h0: nm(f.h0), d: nm(f.d), v: nm(f.v || f.h0), T: this.m.T[t].name, O: this.m.T[1 - t].name, w: y > .5 ? 'right' : 'left', ...x };
-    let s = SAY[key].filter(z => !this.used.includes(z)); if (!s.length) s = SAY[key]; s = any(s); this.used.push(s); if (this.used.length > 30) this.used.shift();
-    s = s.replace(/\{(\w+)\}/g, (_, k) => v[k]); return { t, txt: s[0].toUpperCase() + s.slice(1), k: 'say' };
+    const v = { h: nm(f.h), h0: nm(f.h0), d: nm(f.d), v: nm(f.v || f.h0), T: tr(this.m.T[t].name), O: tr(this.m.T[1 - t].name), w: sideName(y > .5 ? 'right' : 'left'), ...x };
+    const all = (sayLines() || SAY)[key]; let s = all.filter(z => !this.used.includes(z)); if (!s.length) s = all; s = any(s); this.used.push(s); if (this.used.length > 30) this.used.shift();
+    s = fill(s, v); return { t, txt: s[0].toUpperCase() + s.slice(1), k: 'say' };
   }
   /** What to say about a touch: [{t, txt, k, e, r, d}]. `r` marks the line that gives the result away; `d` is how long it stays. */
   say(f) {
