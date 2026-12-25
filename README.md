@@ -7,7 +7,8 @@ An offline management game for Android about rink hockey (hóquei em patins, hoc
 - Play-offs for the title in best-of-three and best-of-five series in Portugal, Spain and Italy, national cups, super cups, promotion and relegation.
 - WSE Champions League, WSE Cup, WSE Trophy and Continental Cup.
 - A match engine for the sport itself: two halves of 25 minutes, five a side with rolling substitutions, a 45-second attack, blue cards and power plays, direct free hits at the 10th team foul and every fifth after it, penalties, time-outs, an extra skater for the goalkeeper in the last minutes, extra time and shoot-outs.
-- 2D match view with commentary, highlights, live scores, tactics changes and team talks.
+- Watch a match in full 2D, as highlights with commentary in between, or as commentary alone. Live scores, tactics changes and team talks.
+- Drag players to swap them on the tactics rink, also during a match.
 - B teams and an under-19 side. Run them yourself or leave them to an assistant.
 - Transfers, contracts, scouting, staff, training, academy, arena, ticket prices, finances and a board that can sack you.
 - One career, saved automatically on the phone. No internet, no ads, no permissions.
@@ -49,7 +50,9 @@ Clubs and players are plain text in `data/`. See [data/README.md](data/README.md
 | `src/engine/tactics.js` | Formations, line-ups |
 | `src/engine/market.js` | Transfers, contracts, arena, academy |
 | `src/engine/staff.js` | Staff, scouting, monthly training report |
-| `src/ui/` | Screens and the 2D match view |
+| `src/ui/matchview.js` | Acts out each touch of the ball in 2D; cannot change a result |
+| `src/ui/story.js` | Picks the highlights and writes the commentary |
+| `src/ui/` | Screens |
 | `android/` | Android app that hosts the game page |
 | `test/` | `npm test` |
 | `tools/sim/` | `season.mjs` (whole seasons) and `calib.mjs` (single matches) to check balance |

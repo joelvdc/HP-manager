@@ -1,4 +1,4 @@
-// Match simulation, one touch of the ball at a time. The 2D view draws exactly the state kept here.
+// Match simulation, one touch of the ball at a time. The 2D view acts out what `step` returns.
 // Rules: 2 x 25 minutes of stopped clock, 45 seconds per attack, rolling substitutions, a direct free hit for the
 // 10th team foul and every 5th after it, two minutes a man short for a blue card and four for a red one
 // (or until a goal is conceded), extra time of 2 x 5 minutes and then penalties.
@@ -9,8 +9,8 @@ import { fam, ovrAt, SKA, SHO, PAS, DRI, DEF, STA, SET, GKP } from './player.js'
 export const LEN = 40, WID = 20, GOAL = .925; // metres; the goal line lies three metres in front of the end boards
 const ENDS = [1500, 3000, 3300, 3600];
 export const shortName = n => { const p = n.split(' '); return p.length > 1 ? p.slice(1).join(' ') : n; };
-const last = shortName;
 const BLUE = 120, RED = 240, SHOTCLOCK = 45;
+const MOMENT = ['sec', 'half', 'done', 'pause', 'pens', 'poss', 'firstKick', 'bx', 'by', 'clk', 'brk', 'pre', 'preT', 'h', 'nd', 'free', 'lm', 'lastEv'];
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export class Match {
@@ -23,12 +23,15 @@ export class Match {
       short: [], fouls: 0, pull: false, to: 2, lr: 0,
       st: { sh: 0, on: 0, xg: 0, pos: 0, pa: 0, ok: 0, fo: 0, pen: 0, penG: 0, dfh: 0, dfhG: 0, bl: 0, ye: 0, re: 0, pp: 0, ppG: 0 },
     }));
+    const seen = new Set(); this.twins = new Set(); for (const u of [...this.all(0), ...this.all(1)]) { const n = shortName(u.p.n); (seen.has(n) ? this.twins : seen).add(n); }
     this.score = [0, 0]; this.pens = null; this.ev = []; this.goals = [];
     this.poss = rnd() < .5 ? 0 : 1; this.firstKick = this.poss; this.kick(this.poss);
     this.log('info', -1, 'The match begins');
   }
   /** One player for the whole match, on the rink or on the bench. e: energy right now; f: condition he brought. */
   unit(p, k) { return { p, k, x: 0, y: 0, f: p.f, e: 100, r: 6.4, g: 0, a: 0, yc: 0, bc: 0, sec: 0, out: null, box: 0, lock: 0 }; }
+  /** The name used in the commentary: a surname, with an initial when somebody else in this match has the same one. */
+  nm(u) { const n = shortName(u.p.n); return this.twins.has(n) && n !== u.p.n ? `${u.p.n[0]}. ${n}` : n; }
   all(t) { return [...this.T[t].L, ...this.T[t].B]; }
   get min() { return Math.floor(this.sec / 60) + 1; }
   get clock() { return mmss(Math.min(this.sec, ENDS[this.half - 1])); }
@@ -92,7 +95,7 @@ export class Match {
   /** Advance one touch of the ball. Returns what happened, for the 2D view. */
   step() {
     if (this.done || this.pause) return null;
-    this.lastEv = null;
+    this.lastEv = null; this.x = {};
     const d = rf(2.4, 4.8); this.sec += d; this.clk += d; this.T[this.poss].st.pos += d;
     for (let t = 0; t < 2; t++) {
       const T = this.T[t];
@@ -101,11 +104,23 @@ export class Match {
       if (T.short.length && this.sec >= T.short[0].end) this.fullAgain(t);
     }
     if (this.sec >= ENDS[this.half - 1]) return this.whistle();
-    if (this.clk > SHOTCLOCK) { const t = this.poss; this.give(1 - t, this.near(1 - t, this.bx, this.by)); this.log('info', t, `${this.T[t].name} run out of time: 45 seconds without a shot`); this.place(); this.toBall(); return { to: [this.bx, this.by], kind: 'cut', ev: this.lastEv }; }
+    if (this.clk > SHOTCLOCK) { const t = this.poss, h0 = this.h, from = [this.bx, this.by], L0 = this.lines(); this.give(1 - t, this.near(1 - t, this.bx, this.by)); this.log('info', t, `${this.T[t].name} run out of time: 45 seconds without a shot`); this.place(); this.toBall(); return { from, to: [this.bx, this.by], kind: 'clock', ev: this.lastEv, h0, t0: t, h: this.h, t: this.poss, L0, L1: L0 }; }
     this.aiThink(); for (let t = 0; t < 2; t++) this.rotate(t);
-    const res = this.act() || {};
+    const from = [this.bx, this.by], h0 = this.h, t0 = this.poss, L0 = this.lines(), res = this.act() || {};
     this.place(); this.toBall();
-    return { to: [this.bx, this.by], kind: res.kind || 'pass', ev: this.lastEv, shot: res.shot };
+    return { from, to: [this.bx, this.by], kind: res.kind || 'pass', ev: this.lastEv, shot: res.shot, h0, t0, h: this.h, t: this.poss, L0, L1: this.lines(), ...this.x };
+  }
+  /** Who is on the rink and in which place, for the 2D view. Only kept when a view asks for it. */
+  lines() { return this.rec ? this.T.map(T => ({ pull: T.pull, L: T.L.map(u => [u, u.k]) })) : null; }
+  /** A copy of this moment. `load` returns to it, so that a view can look ahead without committing the match to it. */
+  save() {
+    const s = { clock: this.clock, score: this.score.slice(), ev: this.ev.length, goals: this.goals.length }; for (const k of MOMENT) s[k] = this[k];
+    s.T = this.T.map(T => ({ ...T, tac: { ...T.tac }, L: T.L.slice(), B: T.B.slice(), short: T.short.map(x => ({ ...x })), st: { ...T.st }, units: [...T.L, ...T.B].map(u => [u, { ...u }]) }));
+    return s;
+  }
+  load(s) {
+    for (const k of MOMENT) this[k] = s[k]; this.score = s.score.slice(); this.ev.length = s.ev; this.goals.length = s.goals;
+    s.T.forEach((c, t) => { const T = this.T[t], { units, ...o } = c; for (const k in T) if (!(k in o)) delete T[k]; Object.assign(T, o, { tac: { ...c.tac }, L: c.L.slice(), B: c.B.slice(), short: c.short.map(x => ({ ...x })), st: { ...c.st } }); for (const [u, v] of units) { for (const k in u) if (!(k in v)) delete u[k]; Object.assign(u, v); } });
   }
   whistle() {
     this.sec = ENDS[this.half - 1];
@@ -124,7 +139,7 @@ export class Match {
   shootout() {
     for (let t = 0; t < 2; t++) this.setPull(t, false);
     const pen = [0, 0], can = t => this.all(t).filter(u => !u.out && u.box <= this.sec && u.p.p !== 'GK'), order = [0, 1].map(t => can(t).sort((a, b) => b.p.a[SET] + b.p.a[SHO] - a.p.a[SET] - a.p.a[SHO]));
-    const kick = (t, n) => { const u = order[t][n % order[t].length], ok = rnd() < this.oneOnOne(t, u, this.keeper(1 - t), .36); if (ok) pen[t]++; this.log(ok ? 'pen' : 'miss', t, `Shoot-out: ${last(u.p.n)} ${ok ? 'scores' : 'is denied'} (${pen[0]}–${pen[1]})`); };
+    const kick = (t, n) => { const u = order[t][n % order[t].length], g = this.keeper(1 - t), ok = rnd() < this.oneOnOne(t, u, g, .36); if (ok) pen[t]++; this.log(ok ? 'pen' : 'miss', t, `Shoot-out: ${this.nm(u)} ${ok ? 'scores' : 'is denied'} (${pen[0]}–${pen[1]})`, { so: { t, u, g, ok } }); };
     for (let n = 0; n < 5; n++) for (let t = 0; t < 2; t++) {
       const left = [5 - n - (t > 0 ? 1 : 0), 5 - n];
       if (pen[0] > pen[1] + left[1] || pen[1] > pen[0] + left[0]) break;
@@ -163,6 +178,7 @@ export class Match {
       }
     }
     // Take a man on
+    this.x.d = def;
     if (prog > .3 && def && !gk && rnd() < clamp(.13 + (this.eff(t, h, DRI) - 74) * .006, .05, .3)) {
       const p = clamp(.6 + adv * .06 + (this.eff(t, h, DRI) * .6 + this.eff(t, h, SKA) * .4 - this.eff(o, def, DEF)) / 72, .25, .88);
       if (rnd() < p) {
@@ -194,7 +210,7 @@ export class Match {
   lose(d, tackle) {
     const o = this.poss, t = 1 - o; if (!d) d = this.near(t, this.bx, this.by) || this.T[t].L[0];
     if (rnd() < (tackle ? .3 : .075) + (this.T[t].tac.press - 1) * .025) return this.foul(t, d);
-    d.r += tackle ? .06 : .035; const x = tackle ? this.bx : d.x, y = tackle ? this.by : d.y;
+    this.x.d = d; this.x.tackle = !!tackle; d.r += tackle ? .06 : .035; const x = tackle ? this.bx : d.x, y = tackle ? this.by : d.y;
     this.give(t, d); this.bx = x; this.by = y;
     // A quick break when the others are caught up the rink
     const T = this.T[t], O = this.T[o], prog = t ? 1 - x : x;
@@ -206,15 +222,16 @@ export class Match {
     return { kind: tackle ? 'tackle' : 'cut' };
   }
   foul(t, d) {
-    const o = 1 - t, v = this.h, T = this.T[t], prog = o ? 1 - this.bx : this.bx, cy = Math.abs(this.by - .5) * WID; d.r -= .05; T.st.fo++;
+    const o = 1 - t, v = this.h, T = this.T[t], prog = o ? 1 - this.bx : this.bx, cy = Math.abs(this.by - .5) * WID; d.r -= .05; T.st.fo++; Object.assign(this.x, { d, v, foul: 1 });
     const area = prog > GOAL - .135 && prog < GOAL && cy < 4.5, r = rnd(), red = r < .005, blue = !red && r < .108;
     if (red || blue) {
+      this.x.card = red || d.bc >= 2 ? 'red' : 'blue';
       this.poss = o; this.h = v; const third = blue && d.bc >= 2, rd = red || third; d.bc++; d.r -= rd ? 1.4 : .5; if (blue) T.st.bl++; if (rd) T.st.re++;
-      this.log(rd ? 'red' : 'blue', t, rd ? `${third ? 'Third blue card' : 'Red card'}! ${last(d.p.n)} is sent off and ${T.name} play four minutes a man short` : `Blue card: ${last(d.p.n)} sits out two minutes after bringing down ${last(v.p.n)}`, { u: d.p.i });
+      this.log(rd ? 'red' : 'blue', t, rd ? `${third ? 'Third blue card' : 'Red card'}! ${this.nm(d)} is sent off and ${T.name} play four minutes a man short` : `Blue card: ${this.nm(d)} sits out two minutes after bringing down ${this.nm(v)}`, { u: d.p.i });
       if (rd) d.red = red ? 2 : 1; this.suspend(t, d, rd);
       return this.setPiece(o, area ? 'pen' : 'dfh');
     }
-    if (rnd() < .1) { d.yc++; T.st.ye++; if (d.yc === 2) { d.yc = 0; d.bc++; T.st.bl++; d.r -= .4; this.log('blue', t, `Second warning for ${last(d.p.n)}: blue card, two minutes out`, { u: d.p.i }); this.poss = o; this.h = v; this.suspend(t, d, false); return this.setPiece(o, area ? 'pen' : 'dfh'); } this.log('yellow', t, `${last(d.p.n)} is warned for a foul on ${last(v.p.n)}`, { u: d.p.i }); }
+    if (rnd() < .1) { d.yc++; T.st.ye++; if (d.yc === 2) { this.x.card = 'blue'; d.yc = 0; d.bc++; T.st.bl++; d.r -= .4; this.log('blue', t, `Second warning for ${this.nm(d)}: blue card, two minutes out`, { u: d.p.i }); this.poss = o; this.h = v; this.suspend(t, d, false); return this.setPiece(o, area ? 'pen' : 'dfh'); } this.log('yellow', t, `${this.nm(d)} is warned for a foul on ${this.nm(v)}`, { u: d.p.i }); }
     if (area && rnd() < .8) { this.log('info', o, `Penalty to ${this.T[o].name}!`); return this.setPiece(o, 'pen'); }
     T.fouls++;
     if (T.fouls >= 10 && T.fouls % 5 === 0) { this.log('info', o, `Foul number ${T.fouls} by ${T.name}: direct free hit!`); return this.setPiece(o, 'dfh'); }
@@ -231,7 +248,7 @@ export class Match {
   shoot(u, dist, ang, press, how) {
     const t = this.poss, o = 1 - t, T = this.T[t], O = this.T[o], g = this.keeper(o); T.st.sh++;
     if (!g && how !== 'pen' && how !== 'dfh') how = 'empty';
-    const spot = how === 'pen' || how === 'dfh', adv = this.men(t) - this.men(o), free = this.free === u; this.free = null;
+    const spot = how === 'pen' || how === 'dfh', adv = this.men(t) - this.men(o), free = this.free === u, brk = this.brk > 0; this.free = null;
     let xg, p;
     if (how === 'empty') { xg = clamp(.85 - dist * .022, .15, .9) * (1 - press * .35); p = xg; }
     else if (spot) { xg = how === 'pen' ? .37 : .26; p = g ? this.oneOnOne(t, u, g, xg) : .9; }
@@ -240,24 +257,24 @@ export class Match {
       xg = clamp(xg, .01, .6); p = g ? clamp(xg * Math.exp((this.eff(t, u, SHO) - 77) * .024) * Math.exp((79 - this.eff(o, g, GKP)) * .037), .004, .8) : .9;
     }
     T.st.xg += xg;
-    const from = [this.bx, this.by], goalX = t ? 1 - GOAL : GOAL, shot = (kind, y, x = goalX) => ({ kind: 'shot', shot: { from, to: [x, y], res: kind, how } });
-    const mate = !spot && this.pre && this.pre !== u && T.L.includes(this.pre) && this.sec - this.preT < 12 ? this.pre : null, nm = last(u.p.n); if (mate) mate.r += .03;
+    const from = [this.bx, this.by], goalX = t ? 1 - GOAL : GOAL, shot = (kind, y, x = goalX) => ({ kind: 'shot', shot: { from, to: [x, y], res: kind, how, u, g, xg, brk } });
+    const mate = !spot && this.pre && this.pre !== u && T.L.includes(this.pre) && this.sec - this.preT < 12 ? this.pre : null, nm = this.nm(u); if (mate) mate.r += .03;
     if (rnd() < p) {
       const pp = adv > 0 && O.short.length > 0; T.st.on++; this.score[t]++; u.g++; u.r += .75; if (g) g.r -= .13; if (mate) { mate.a++; mate.r += .4; }
       if (spot) T.st[how + 'G']++; else if (pp) T.st.ppG++;
       const txt = { pen: 'from the penalty spot', dfh: 'from the direct free hit', empty: 'into the empty net', wrap: 'on the wraparound' }[how] || (this.brk > 0 ? 'on the counter-attack' : dist > 9 ? 'with a shot from distance' : pick(['with a low shot', 'at the far post', 'with a first-time finish', 'from close range', 'high into the net']));
       this.goals.push({ m: `${this.min}'`, t, n: u.p.n, i: u.p.i, how: how === 'pen' || how === 'dfh' ? how : pp ? 'pp' : '' });
-      this.log('goal', t, `GOAL! ${u.p.n} scores ${txt}${mate ? `, set up by ${last(mate.p.n)}` : ''}${pp && !spot ? ' on the power play' : ''}`, { u: u.p.i });
+      this.log('goal', t, `GOAL! ${u.p.n} scores ${txt}${mate ? `, set up by ${this.nm(mate)}` : ''}${pp && !spot ? ' on the power play' : ''}`, { u: u.p.i, g: this.goals[this.goals.length - 1] });
       if (O.short.length) this.fullAgain(o, true);
       const y = .5 + rf(-.035, .035); this.kick(o); return shot('goal', y);
     }
-    const r = rnd(), wasBrk = this.brk; this.brk = 0; void wasBrk;
+    const r = rnd(); this.brk = 0;
     const loose = (mine, near) => { // who gets the rebound
       if (rnd() < mine) { const z = near ? wpick(this.skaters(t), q => (this.slot(t, q)[0] === 'FW' ? 1.8 : 1)) : this.near(t, t ? .15 : .85, rnd()) || u; const x = near ? rf(.8, .885) : rf(.72, .96), y = near ? .5 + rf(-.17, .17) : pick([.12, .88]); this.poss = t; this.h = z; this.clk = 0; this.pre = null; this.bx = t ? 1 - x : x; this.by = y; if (near) this.free = z; } else { const z = g && rnd() < .35 ? g : this.near(o, t ? .12 : .88, .5) || g || this.T[o].L[0]; this.give(o, z); }
     };
-    if (spot) { if (g) g.r += .22; if (r < .72) { T.st.on++; this.log('save', t, `${g ? last(g.p.n) : 'The defence'} stops the ${how === 'pen' ? 'penalty' : 'direct free hit'} by ${nm}`); loose(.35, true); return shot('save', .5 + rf(-.035, .035)); } this.log('miss', t, `${nm} misses the ${how === 'pen' ? 'penalty' : 'direct free hit'}`); loose(.3, false); return shot('miss', .5 + pick([-1, 1]) * rf(.06, .14)); }
+    if (spot) { if (g) g.r += .22; if (r < .72) { T.st.on++; this.log('save', t, `${g ? this.nm(g) : 'The defence'} stops the ${how === 'pen' ? 'penalty' : 'direct free hit'} by ${nm}`); loose(.35, true); return shot('save', .5 + rf(-.035, .035)); } this.log('miss', t, `${nm} misses the ${how === 'pen' ? 'penalty' : 'direct free hit'}`); loose(.3, false); return shot('miss', .5 + pick([-1, 1]) * rf(.06, .14)); }
     if (how === 'empty') { this.log('miss', t, `${nm} misses the empty net!`); loose(.15, false); return shot('miss', .5 + pick([-1, 1]) * rf(.06, .14)); }
-    if (r < .5) { T.st.on++; g.r += .045 + xg * .35; if (xg > .1 || rnd() < .35) this.log('save', t, pick([`${last(g.p.n)} saves from ${nm}`, `${nm} forces a save from ${last(g.p.n)}`, `${last(g.p.n)} gets a pad to ${nm}'s shot`])); loose(.3, rnd() < .55); return shot('save', .5 + rf(-.04, .04)); }
+    if (r < .5) { T.st.on++; g.r += .045 + xg * .35; if (xg > .1 || rnd() < .35) this.log('save', t, pick([`${this.nm(g)} saves from ${nm}`, `${nm} forces a save from ${this.nm(g)}`, `${this.nm(g)} gets a pad to ${nm}'s shot`])); loose(.3, rnd() < .55); return shot('save', .5 + rf(-.04, .04)); }
     if (r < .7) { loose(.34, false); return shot('block', .5 + rf(-.1, .1)); }
     if (r < .745) { u.r += .04; this.log('post', t, `${nm} hits the post!`); loose(.35, true); return shot('post', .5 + pick([-.045, .045])); }
     u.r -= .02; if (xg > .16) this.log('miss', t, `Big chance missed by ${nm}!`); loose(.42, false); return shot('miss', .5 + pick([-1, 1]) * rf(.07, .3), t ? .01 : .99);
@@ -299,7 +316,7 @@ export class Match {
     const T = this.T[t]; if (!T.L.includes(u) || !T.B.includes(b) || !this.fit(b)) return false;
     const k = u.k; T.L = T.L.filter(x => x !== u); T.B.push(u); u.k = -1; this.enter(t, b, k, u);
     if (this.h === u) this.h = b; if (this.pre === u) this.pre = null; if (this.free === u) this.free = null;
-    if (manual) { u.lock = b.lock = this.sec + 240; this.log('sub', t, `${T.name}: ${last(b.p.n)} on for ${last(u.p.n)}`); }
+    if (manual) { u.lock = b.lock = this.sec + 240; this.log('sub', t, `${T.name}: ${this.nm(b)} on for ${this.nm(u)}`); }
     return true;
   }
   /** Two players on the rink trade positions. */
@@ -312,16 +329,16 @@ export class Match {
     for (const u of T.L) { if (u.k === 0 || u.lock > this.sec || u === this.h) continue; for (const b of T.B) { if (!this.fit(b) || b.p.p === 'GK' || b.lock > this.sec || b.e < 55) continue; const d = now_(b, u.k) - now_(u, u.k); if (d > gain) { gain = d; best = [u, b]; } } }
     if (best) this.sub(t, ...best);
   }
-  /** Take the goalkeeper off for a fifth skater, or bring him back. */
   /** The rules allow an extra skater only in the last five minutes, or the last minute of extra time. */
   canPull() { return (this.half === 2 && ENDS[1] - this.sec <= 300) || (this.half === 4 && ENDS[3] - this.sec <= 60); }
+  /** Take the goalkeeper off for a fifth skater, or bring one back. */
   setPull(t, on) {
     const T = this.T[t]; if (T.pull === on || (on && !this.canPull())) return false; const u = T.L.find(x => x.k === 0); if (!u) { T.pull = false; return false; }
     if (on) { const b = this.T[t].B.filter(x => this.fit(x) && x.p.p !== 'GK').sort((a, c) => ovrAt(c.p, 'FW') + c.e * .05 - ovrAt(a.p, 'FW') - a.e * .05)[0]; if (!b) return false; T.pull = true; this.sub(t, u, b); this.log('info', t, `${T.name} take off their goalkeeper for a fifth skater`); return true; }
     T.pull = false; const g = T.B.filter(x => this.fit(x) && x.p.p === 'GK').sort((a, c) => c.sec - a.sec || c.p.o - a.p.o)[0]; if (g) { this.sub(t, u, g); this.log('info', t, `The goalkeeper is back for ${T.name}`); } return true;
   }
   /** One minute to breathe and listen: two in each half, none in extra time. */
-  timeout(t) { const T = this.T[t]; if (T.to < 1 || this.half > 2) return false; T.to--; for (let i = 0; i < 2; i++) for (const u of this.T[i].L) u.e = Math.min(100, u.e + 14); T.boost = this.sec + 180; this.log('info', t, `Time-out for ${T.name}`); return true; }
+  timeout(t) { const T = this.T[t]; if (T.to < 1 || this.half > 2) return false; T.to--; for (let i = 0; i < 2; i++) for (const u of this.T[i].L) u.e = Math.min(100, u.e + 14); T.boost = this.sec + 180; this.log('info', t, `Time-out for ${T.name}`, { to: 1 }); return true; }
   injure(t, u) {
     u.inj = Math.max(2, Math.round(Math.exp(rf(.9, 4.1)))); u.f *= .7; const s = this.bestSub(t, u.k);
     this.log('inj', t, `${u.p.n} is hurt and leaves the rink`, { u: u.p.i }); if (s) this.sub(t, u, s); else u.stay = true;

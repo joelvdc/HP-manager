@@ -1,10 +1,11 @@
-First version of Hóquei Manager, an offline rink hockey (hóquei em patins) management game for Android 8 and newer.
+Matches are livelier to watch and quicker to manage. Your career carries on where it was.
 
-- Portugal (two divisions), Spain, Italy and France, with 2026/27 squads and fixtures
-- WSE Champions League, WSE Cup, WSE Trophy and Continental Cup
-- 2D matches with blue cards, power plays, direct free hits and rolling substitutions
-- Transfers, scouting, staff, training, B teams and an under-19 side
+- **New 2D match.** Players skate, mark, press and hurry back between touches. The ball comes back off the boards, players go round the back of the goal, and substitutes skate to and from the bench. Penalties, direct free hits and shoot-outs are played out one against one.
+- **Three ways to watch.** Full 2D, highlights with the build-up and commentary in between, or commentary alone. Skip jumps to half-time or the end.
+- **Drag to swap.** Drag a player onto another on the tactics rink, or hold somebody on the bench and drag them on. It works during a match too. Tapping two players still works.
+- Players who share a surname in a match are shown with an initial.
+- Messages such as "Only a goalkeeper can go in goal" now stay on screen long enough to read, and a skater can no longer end up in goal by mistake.
 
-Ratings, wages and most ages are estimates. Clubs, squads and fixtures are facts from [hoqueipatins.pt](https://www.hoqueipatins.pt/). Not connected with any club or federation.
+Results, squads and ratings are worked out as before.
 
-To install, download the APK below, or add this repository to Obtainium to get updates too.
+To install, download the APK below, or add this repository to Obtainium to get updates too. Not connected with any club or federation.
