@@ -36,6 +36,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setTextZoom(Math.min(s.getTextZoom(), 115)); // respect larger text up to what the tables can hold
         web.addJavascriptInterface(new Store(getFilesDir()), "AndroidStore");
+        web.addJavascriptInterface(new Screen(), "AndroidScreen");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -96,6 +97,14 @@ public class MainActivity extends Activity {
             web = null;
         }
         super.onDestroy();
+    }
+
+    /** Lets the page keep the screen lit while a match is being watched. */
+    final class Screen {
+        @JavascriptInterface
+        public void awake(boolean on) {
+            runOnUiThread(() -> { if (web != null) web.setKeepScreenOn(on); });
+        }
     }
 
     /** One career, kept in the app's private storage. The previous save survives a failed write. */

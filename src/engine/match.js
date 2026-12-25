@@ -322,12 +322,18 @@ export class Match {
   /** Two players on the rink trade positions. */
   swap(t, a, b) { const k = a.k; a.k = b.k; b.k = k; this.T[t].L.sort((x, y) => x.k - y.k); }
   /** Who is where, so that `undo` can put everybody back while the match is stopped. */
-  lineup(t) { const T = this.T[t]; return { L: T.L.slice(), B: T.B.slice(), pull: T.pull, at: this.all(t).map(u => [u, u.k, u.lock, u.x, u.y]), h: this.h, pre: this.pre, free: this.free, ev: this.ev.length, lastEv: this.lastEv }; }
-  moved(t, s) { return this.T[t].pull !== s.pull || s.at.some(([u, k]) => u.k !== k); }
-  /** Take back the changes of players since `s`. Tactics and a time-out stay. */
+  lineup(t) { const T = this.T[t]; return { form: T.tac.form, L: T.L.slice(), B: T.B.slice(), pull: T.pull, at: this.all(t).map(u => [u, u.k, u.lock, u.x, u.y]), h: this.h, pre: this.pre, free: this.free, ev: this.ev.length, lastEv: this.lastEv }; }
+  moved(t, s) { return this.T[t].pull !== s.pull || this.T[t].tac.form !== s.form || s.at.some(([u, k]) => u.k !== k); }
+  /** Take back the changes of players and formation since `s`. Other tactics and a time-out stay. */
   undo(t, s) {
-    const T = this.T[t]; T.L = s.L.slice(); T.B = s.B.slice(); T.pull = s.pull; for (const [u, k, lock, x, y] of s.at) Object.assign(u, { k, lock, x, y });
+    const T = this.T[t]; T.L = s.L.slice(); T.B = s.B.slice(); T.pull = s.pull; T.tac.form = s.form; for (const [u, k, lock, x, y] of s.at) Object.assign(u, { k, lock, x, y });
     this.h = s.h; this.pre = s.pre; this.free = s.free; const keep = this.ev.splice(s.ev).filter(e => e.to); this.ev.push(...keep); this.lastEv = keep[keep.length - 1] || s.lastEv;
+  }
+  /** A new formation: the skaters on the rink share out its places so that each suits them best. */
+  reform(t, form) {
+    const T = this.T[t], us = T.L.filter(u => u.k > 0), ks = us.map(u => u.k), fit = (u, k) => ovrAt(u.p, FORMS[form][k][0]) + (u.k === k ? .01 : 0); T.tac.form = form; let best = null, bv = -1;
+    const go = (i, left, v, got) => { if (i === us.length) { if (v > bv) { bv = v; best = got; } return; } for (const k of left) go(i + 1, left.filter(x => x !== k), v + fit(us[i], k), [...got, k]); };
+    go(0, ks, 0, []); us.forEach((u, i) => { u.k = best[i]; }); T.L.sort((a, b) => a.k - b.k);
   }
   /** Keep legs fresh: change players when someone on the bench would now do better. */
   rotate(t, now) {

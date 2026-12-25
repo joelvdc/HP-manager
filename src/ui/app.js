@@ -250,9 +250,10 @@ ${mine ? `<div class="btns">${u19 ? '' : `<button class="btn" data-a="renew" dat
     const nrg = x => `<span style="width:44px">${meter(x.e)}</span>`, tags = x => (x.out ? '<span class="tag bad">Sent off</span>' : x.inj ? '<span class="tag bad">Injured</span>' : x.box > m.sec ? `<span class="tag blue">${left(x.box - m.sec)}</span>` : '') + (x.bc ? ` <span class="tag blue">${x.bc} blue</span>` : '');
     return `<h2>${ttl}: ${esc(m.T[0].name)} ${live.show.seen.score.join('–')} ${esc(m.T[1].name)}</h2><p class="mut sm" style="margin:6px 0 10px">${u ? (on ? `Tap a bench player to replace ${esc(u.p.n)}, or another skater to swap positions.` : `Tap the player ${esc(u.p.n)} should replace.`) : 'Drag a bench player onto the rink, or tap one player and then the other. You can substitute as often as you like.'}${short ? ' You are a man short.' : ''}</p>
 ${why === 'half' && !live.talked ? `<section class="pan"><h3>Team talk</h3><div class="btns" style="margin-top:0"><button class="btn" data-a="talk" data-v="0">Praise</button><button class="btn" data-a="talk" data-v="1">Encourage</button><button class="btn" data-a="talk" data-v="2">Demand more</button></div></section>` : live.talked && why === 'half' ? `<p class="tag good" style="display:block;padding:8px;margin-bottom:10px;white-space:normal">${live.talked}</p>` : ''}
+<h3 class="sm" style="margin-bottom:6px">Formation</h3><div class="seg">${Object.keys(FORMS).map(f => `<button data-a="mform" data-v="${f}" class="${f === tac.form ? 'on' : ''}" aria-pressed="${f === tac.form}">${f}</button>`).join('')}</div>
 ${rinkHtml(FORMS[tac.form].map(([k], i) => { const x = T.L.find(z => z.k === i); return { p: x && x.p, u: x, k: i === 0 && T.pull ? 'FW' : k }; }), live.sw, 'msel', tac.form, 'low')}
 <section class="pan"><div class="row"><h3 class="grow">Bench</h3><span class="sm mut">Energy, ability</span></div><p class="sm mut">Hold a player, then drag them onto the rink.</p>${T.B.slice().sort((a, b) => m.fit(b) - m.fit(a) || sortPos(a.p, b.p)).map(x => `<button class="pl ${live.sw === x.p.i ? 'sel' : ''}" data-a="msel" data-v="${x.p.i}" ${m.fit(x) ? '' : 'disabled style="opacity:.6"'}>${pos(x.p.p)}<span class="grow nm">${esc(x.p.n)} ${tags(x)}</span>${nrg(x)}${ov(on ? x.p.o * fam(x.p.p, m.slot(t, u)[0]) : x.p.o)}</button>`).join('')}</section>
-<div class="two">${sel('m.ment', MENT.map((x, i) => [i, x]), tac.ment, 'Mentality')}${sel('m.press', PRESS.map((x, i) => [i, x]), tac.press, 'Defence')}${sel('m.style', STYLE.map((x, i) => [i, x]), tac.style, 'Style of play')}${sel('m.form', Object.keys(FORMS).map(f => [f, FORMN[f]]), tac.form, 'Formation')}</div>${sel('m.rot', ROT.map((x, i) => [i, x]), tac.rot, 'Substitutions')}
+<div class="two">${sel('m.ment', MENT.map((x, i) => [i, x]), tac.ment, 'Mentality')}${sel('m.press', PRESS.map((x, i) => [i, x]), tac.press, 'Defence')}${sel('m.style', STYLE.map((x, i) => [i, x]), tac.style, 'Style of play')}${sel('m.rot', ROT.map((x, i) => [i, x]), tac.rot, 'Substitutions')}</div>
 <div class="btns" style="margin:0 0 12px"><button class="btn" data-a="mpull" ${T.pull || m.canPull() ? '' : 'disabled'}>${T.pull ? 'Bring the goalkeeper back' : m.canPull() ? 'Goalkeeper off, extra skater' : 'Extra skater: last 5 minutes only'}</button>${why === 'stop' && m.half < 3 ? `<button class="btn" data-a="mtime" ${T.to ? '' : 'disabled'}>Time-out (${T.to} left)</button>` : ''}</div><div class="mres">${m.moved(t, live.was) ? '<button class="btn" data-a="mundo">Undo subs</button>' : ''}<button class="btn pri" data-a="mresume">${why === 'half' ? 'Start second half' : 'Resume match'}</button></div>`;
   },
 };
@@ -298,7 +299,11 @@ const left = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2
 // ---------------------------------------------------------------- render
 const themeTeam = () => { if (scr === 'tactics') return team(); const f = scr === 'match' && live ? live.f : scr === 'full' && ui.ft ? ui.ft.f : scr === 'prematch' ? W.myMatch(G) : null; return G.C[(f && W.mySide(G, f)) || G.me]; };
 function theme() { const c = G && (scr === 'pick' ? G.C[ui.pick || 'POR'] : G.me && themeTeam()) || { col: ['#0a4fb4', '#ffffff'] }; const a = c.col[0], light = contrast(a, '#0e1417') > 14; const bg = light ? c.col[1] === '#ffffff' ? a : a : a; document.documentElement.style.setProperty('--club', bg); document.documentElement.style.setProperty('--on', ink(bg)); }
+/** The phone must not dim or lock while a match is playing; paused or elsewhere it may. */
+let lit = false;
+const awake = on => { if (on !== lit) { lit = on; if (window.AndroidScreen) AndroidScreen.awake(on); } };
 function render(keep) {
+  awake(scr === 'match' && !sheet);
   const say = keep && $('.toast'); // a message stays when the same screen is drawn again
   const mn = $('main'), y = keep && mn ? mn.scrollTop : 0, shY = keep && $('.sheet') ? $('.sheet').scrollTop : 0; theme();
   app.innerHTML = S[scr]() + (sheet ? `<div class="ov2" data-a="${sheet.lock ? '' : 'close'}"><div class="sheet" role="dialog" aria-modal="true" data-a="none">${sheet.h()}${sheet.lock ? '' : '<button class="btn" data-a="close" style="margin-top:10px">Close</button>'}</div></div>` : '');
@@ -469,6 +474,7 @@ const A = {
     render(true);
   },
   mpull() { const m = live.m, T = m.T[live.t]; m.setPull(live.t, !T.pull); live.sw = 0; render(true); },
+  mform(v) { live.m.reform(live.t, v); live.sw = 0; render(true); },
   mundo() { live.m.undo(live.t, live.was); live.sw = 0; render(true); toast('Everyone is back where they were'); },
   mtime() { if (live.m.timeout(live.t)) { render(true); toast('Everyone catches their breath'); } },
   mresume() { sheet = null; if (live.why !== 'stop') live.m.resume(); live.show.release(); render(); },
@@ -513,7 +519,7 @@ app.addEventListener('change', e => {
   const c = G.me && team();
   if (k === 'form') { const ps = c.xi.map(i => G.P[i]).filter(Boolean); c.tac.form = v; const x = bestXI(ps, v); c.xi = x.map((i, n) => i || (ps[n] && ps[n].i) || 0); if (new Set(c.xi).size < ON) c.xi = bestXI(W.squad(G, c.id), v); c.bn = bestBench(W.squad(G, c.id), c.xi); }
   else if (['ment', 'press', 'style', 'rot'].includes(k)) c.tac[k] = +v;
-  else if (k.startsWith('m.')) { const q = k.slice(2); live.m.T[live.t].tac[q] = q === 'form' ? v : +v; if (q === 'rot') G.C[W.mySide(G, live.f)].tac.rot = +v; }
+  else if (k.startsWith('m.')) { const q = k.slice(2); live.m.T[live.t].tac[q] = +v; if (q === 'rot') G.C[W.mySide(G, live.f)].tac.rot = +v; }
   else { ui[k] = v; if (k === 'yrs') return; }
   render(true);
 });
