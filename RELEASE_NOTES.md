@@ -1,9 +1,6 @@
-The game now speaks Portuguese, and fixtures and tables are easier to find. Your career carries on where it was.
+See who scored and who got a card while you watch a match. Your career carries on where it was.
 
-- **Portuguese (Portugal).** Every screen, the news and the match commentary. The game starts in Portuguese if the phone is set to Portuguese, otherwise in English. Change it on the title screen, or at the bottom of the Club screen. News from earlier in your career changes language too.
-- **Fixtures one tap away.** The calendar button at the top right of every club screen opens all matches of the first team, the B team and the under-19s, month by month, at the next match. The Home screen shows the last result and the next three matches.
-- **Tables in groups.** The Tables screen first lists the competitions your teams play in, then the rest of your country, the European competitions, and the other countries. Each line says how the competition stands. Inside a competition you can switch straight to another of your own.
-- On the pause screen of a match, players on the rink no longer overlap.
+- **Scorers, cards and injuries on the match screen.** They stay under the rink in all three ways of watching, each team on its own side, with the minute. A white ball is a goal, a yellow mark a warning, a blue or red mark a card, and a cross an injury.
 
 Results, squads and ratings are worked out as before.
 

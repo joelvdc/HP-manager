@@ -7,7 +7,7 @@ An offline management game for Android about rink hockey (hóquei em patins, hoc
 - Play-offs for the title in best-of-three and best-of-five series in Portugal, Spain and Italy, national cups, super cups, promotion and relegation.
 - WSE Champions League, WSE Cup, WSE Trophy and Continental Cup.
 - A match engine for the sport itself: two halves of 25 minutes, five a side with rolling substitutions, a 45-second attack, blue cards and power plays, direct free hits at the 10th team foul and every fifth after it, penalties, time-outs, an extra skater for the goalkeeper in the last minutes, extra time and shoot-outs.
-- Watch a match in full 2D, as highlights with commentary in between, or as commentary alone. Live scores, tactics changes and team talks.
+- Watch a match in full 2D, as highlights with commentary in between, or as commentary alone. Scorers, cards and injuries stay on screen. Live scores, tactics changes and team talks.
 - Drag players to swap them on the tactics rink, also during a match.
 - B teams and an under-19 side. Run them yourself or leave them to an assistant.
 - Transfers, contracts, scouting, staff, training, academy, arena, ticket prices, finances and a board that can sack you.

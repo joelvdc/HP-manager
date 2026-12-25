@@ -190,7 +190,7 @@ ${(ui.fw || 'sum') === 'sum' ? `<section class="pan">${m.goals.map(g => `<div cl
     return `<header class="hd"><h1>You have left the club</h1></header><main><p style="margin-bottom:14px">${ui.why === 'down' ? 'Relegation cost you your job.' : 'The board lost patience with results and finances.'} These clubs want to talk to you.</p><div class="cg">${G.jobs.map(id => `<button data-a="job" data-v="${id}">${bar(G.C[id], 'w')}${ov(G.C[id].rep)}<span class="sm mut" style="width:90px">${W.LG[G.C[id].lg].n}</span></button>`).join('')}</div></main>`;
   },
   match() {
-    return `<div id="mhd"></div><div class="cv" id="cvw"><canvas id="cv" aria-label="2D view of the match"></canvas><div class="bd" id="bd" aria-live="polite"><p></p><div class="zn"><i></i></div></div><div class="gl" id="gl"></div></div><div style="padding:8px 14px 0">${seg('vw', [['2d', 'Full 2D'], ['key', 'Highlights'], ['txt', 'Commentary']], live.show.mode)}${seg('mt', [['com', 'Report'], ['st', 'Stats'], ['ls', 'Live scores']], live.tab)}</div><main id="mb" style="padding-top:0"></main><div class="mft"><button class="btn" data-a="mpause">Pause, change team</button>${seg('spd', [[1, '1×'], [2, '2×'], [4, '4×']], live.spd)}<button class="btn" data-a="mskip">Skip</button></div>`;
+    return `<div id="mhd"></div><div class="cv" id="cvw"><canvas id="cv" aria-label="2D view of the match"></canvas><div class="bd" id="bd" aria-live="polite"><p></p><div class="zn"><i></i></div></div><div class="gl" id="gl"></div></div><div class="who num" id="who"></div><div style="padding:8px 14px 0">${seg('vw', [['2d', 'Full 2D'], ['key', 'Highlights'], ['txt', 'Commentary']], live.show.mode)}${seg('mt', [['com', 'Report'], ['st', 'Stats'], ['ls', 'Live scores']], live.tab)}</div><main id="mb" style="padding-top:0"></main><div class="mft"><button class="btn" data-a="mpause">Pause, change team</button>${seg('spd', [[1, '1×'], [2, '2×'], [4, '4×']], live.spd)}<button class="btn" data-a="mskip">Skip</button></div>`;
   },
 };
 const skCls = r => (r >= 16 ? 'o5' : r >= 13 ? 'o4' : r >= 10 ? 'o3' : r >= 7 ? 'o2' : 'o1');
@@ -354,7 +354,7 @@ function endMatch(f, m, res) {
   live = null; for (const x of res) W.commit(G, x.f, x.m); W.commit(G, f, m); if (!W.myMatch(G)) W.endOfDay(G); ui.ft = { f, m, res }; ui.fw = 'sum'; doSave(); go('full');
 }
 function mountMatch() {
-  const L = live; if (!L) return; L.view.attach($('#cv')); L.hd = L.bd = ''; L.n = -1; L.dirty = 1; paint();
+  const L = live; if (!L) return; L.view.attach($('#cv')); L.hd = L.bd = L.who = ''; L.n = -1; L.dirty = 1; paint();
   if (!L.raf) { let last = performance.now(); const loop = now => { if (live !== L) return; L.raf = requestAnimationFrame(loop); const dt = Math.min(now - last, 100); last = now; frame(L, dt / 1000); }; L.raf = requestAnimationFrame(loop); }
 }
 const evMin = s => { const [a, b] = s.replace("'", '').split('+'); return +a + (b ? +b / 100 : 0); };
@@ -375,10 +375,21 @@ function hud(m) { // m: a saved moment
   const S = t => { const T = m.T[t], s = T.short[0], n = T.fouls, nx = n < 10 ? 10 : 5 * Math.floor(n / 5 + 1), warn = nx - n === 1; return `<span class="${warn ? 'warn' : ''}">Fouls <b>${n}</b></span>${s ? `<span class="tag blue">Man short ${left(Math.max(0, s.end - m.sec))}</span>` : ''}${T.pull ? '<span class="tag warn">No goalkeeper</span>' : ''}`; };
   return `<div class="hud num"><div>${S(0)}</div><div>${S(1)}</div></div>`;
 }
+const MARK = { goal: 'Goals', red: 'Red card', blue: 'Blue card', yellow: 'Warning', inj: 'Injured' };
+/** Who has scored, been carded or got hurt, each team on its own side. It reads the report, so it never runs ahead of the match. */
+function whoHtml(L) {
+  const side = t => {
+    const by = new Map(); for (const { e } of L.log) { if (!e || e.t !== t || !MARK[e.k]) continue; const i = e.g ? e.g.i : e.u, key = e.k + i; if (!by.has(key)) by.set(key, { k: e.k, i, ms: [] }); by.get(key).ms.push(e.m); }
+    const l = [...by.values()], one = x => { const u = L.m.all(t).find(u => u.p.i === x.i); return `<span><i class="mk ${x.k}" role="img" aria-label="${MARK[x.k]}"></i><b translate="no">${esc(u ? L.m.nm(u) : G.P[x.i].n)}</b> ${x.ms.join(' ')}</span>`; };
+    return `<div style="border-color:${G.C[t ? L.f.a : L.f.h].col[0]}">${[l.filter(x => x.k === 'goal'), l.filter(x => x.k !== 'goal')].filter(g => g.length).map(g => `<p>${g.map(one).join('')}</p>`).join('')}</div>`;
+  };
+  return side(0) + side(1);
+}
 function paint() {
   const L = live; if (!L || !$('#mhd')) return; const s = L.show, m = s.seen, hd = scoreHd(L.f, m.score, `${m.half > 2 ? 'ET ' : ''}${m.clock}`) + hud(m); if (hd !== L.hd) $('#mhd').innerHTML = L.hd = hd;
   const w = $('#cvw'), txt = !s.rink, col = t => (t >= 0 ? G.C[t ? L.f.a : L.f.h].col[0] : 'transparent'); w.classList.toggle('txt', txt); if (w.classList.contains('only') !== (s.mode === 'txt')) { w.classList.toggle('only', s.mode === 'txt'); L.view.bg = null; }
   if (txt) { const l = L.log[L.log.length - 1], bd = $('#bd'); if (l && l !== L.bd) { L.bd = l; bd.className = 'bd ' + l.k; bd.style.setProperty('--a', col(l.t)); const q = bd.firstChild; q.setAttribute('translate', own(l) ? 'no' : 'yes'); q.textContent = l.txt; q.style.animation = 'none'; void q.offsetWidth; q.style.animation = ''; } $('.zn i').style.left = `${s.ball[0] * 100}%`; }
+  if (!L.who || L.whoN !== L.log.length) { L.whoN = L.log.length; const h = whoHtml(L); if (h !== L.who) $('#who').innerHTML = L.who = h; }
   const b = $('#mb');
   if (L.tab === 'com') { if (L.dirty || L.n !== s.mode) { L.dirty = 0; L.n = s.mode; b.innerHTML = L.log.filter(e => s.mode !== '2d' || e.e || e.t < 0).slice(-60).reverse().map(e => `<div class="ev ${e.k}"><b>${e.m}</b><i style="background:${col(e.t)}"></i><span${own(e) ? ' translate="no"' : ''}>${esc(e.txt)}${e.k === 'goal' ? ` (${e.e.s[0]}–${e.e.s[1]})` : ''}</span></div>`).join(''); } }
   else { const mi = Math.floor(m.sec / 60); if (L.n === mi + L.tab) return; L.n = mi + L.tab;
