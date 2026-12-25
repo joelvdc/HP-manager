@@ -7,10 +7,10 @@ export const AHEAD = 7; // touches the engine plays ahead in Highlights, to see 
 /** Play one touch and note everything needed to show it later. Shoot-outs come back as one frame for each attempt. */
 export function touch(m) {
   m.rec = true; const at = [m.bx, m.by], L0 = m.lines(), n = m.ev.length, h0 = m.h, t0 = m.poss, before = m.save(), r = m.step(); if (!r) return [];
-  const evs = m.ev.slice(n), so = evs.filter(e => e.so), f = { from: at, to: [m.bx, m.by], h0, t0, h: m.h, t: m.poss, L0, L1: m.lines(), ...r, more: !m.done, evs: evs.filter(e => !e.so), after: m.save() };
+  const evs = m.ev.slice(n), so = evs.filter(e => e.so), f = { from: at, to: [m.bx, m.by], h0, t0, h: m.h, t: m.poss, L0, L1: m.lines(), half: before.half, ...r, more: !m.done, evs: evs.filter(e => !e.so), after: m.save() };
   return [...so.map(e => {
     const { t, u, g, ok } = e.so, x = GOAL - 5.4 / LEN, L = L0.map((T, i) => ({ pull: false, L: i !== t || T.L.some(z => z[0] === u) ? T.L : [...T.L.slice(0, -1), [u, T.L[T.L.length - 1][1]]] }));
-    return { so: true, kind: 'shot', h0: u, h: u, t0: t, t, from: [.5, .5], to: [.5, .5], L0: L, evs: [e], after: before, shot: { u, g, how: 'pen', xg: .36, res: ok ? 'goal' : maybe(.8) ? 'save' : 'miss', from: [t ? 1 - x : x, .5], to: [t ? 1 - GOAL : GOAL, .5 + any([-1, 1]) * (.012 + Math.random() * .022)] } };
+    return { so: true, half: before.half, kind: 'shot', h0: u, h: u, t0: t, t, from: [.5, .5], to: [.5, .5], L0: L, evs: [e], after: before, shot: { u, g, how: 'pen', xg: .36, res: ok ? 'goal' : maybe(.8) ? 'save' : 'miss', from: [t ? 1 - x : x, .5], to: [t ? 1 - GOAL : GOAL, .5 + any([-1, 1]) * (.012 + Math.random() * .022)] } };
   }), f];
 }
 /** Worth showing in Highlights? */

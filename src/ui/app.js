@@ -4,7 +4,7 @@ import * as M from '../engine/market.js';
 import * as Z from '../engine/staff.js';
 import { FORMS, FORMN, MENT, PRESS, STYLE, ROT, ON, bestXI, available, bestBench } from '../engine/tactics.js';
 import { wageFor, ATTR, POS, POSNAME, COUNTRY, age, value, ovrAt, fam, GKP, SET } from '../engine/player.js';
-import { MatchView, ink, kits, contrast } from './matchview.js';
+import { MatchView, ink, kits, contrast, turned } from './matchview.js';
 import { Show } from './story.js';
 import { save, load, pref } from './store.js';
 import { tr, setLang, getLang, watch, missing, LANGS } from './i18n.js';
@@ -423,7 +423,7 @@ function playersHtml(m, L) {
 function paint() {
   const L = live; if (!L || !$('#mhd')) return; const s = L.show, m = s.seen, hd = scoreHd(L.f, m.score, `${m.half > 2 ? 'ET ' : ''}${m.clock}`) + hud(m); if (hd !== L.hd) $('#mhd').innerHTML = L.hd = hd;
   const w = $('#cvw'), txt = !s.rink, col = t => (t >= 0 ? G.C[t ? L.f.a : L.f.h].col[0] : 'transparent'); w.classList.toggle('txt', txt); if (w.classList.contains('only') !== (s.mode === 'txt')) { w.classList.toggle('only', s.mode === 'txt'); L.view.bg = null; }
-  if (txt) { const l = L.log[L.log.length - 1], bd = $('#bd'); if (l && l !== L.bd) { L.bd = l; bd.className = 'bd ' + l.k; bd.style.setProperty('--a', col(l.t)); const q = bd.firstChild; q.setAttribute('translate', own(l) ? 'no' : 'yes'); q.textContent = l.txt; q.style.animation = 'none'; void q.offsetWidth; q.style.animation = ''; } $('.zn i').style.left = `${s.ball[0] * 100}%`; }
+  if (txt) { const l = L.log[L.log.length - 1], bd = $('#bd'); if (l && l !== L.bd) { L.bd = l; bd.className = 'bd ' + l.k; bd.style.setProperty('--a', col(l.t)); const q = bd.firstChild; q.setAttribute('translate', own(l) ? 'no' : 'yes'); q.textContent = l.txt; q.style.animation = 'none'; void q.offsetWidth; q.style.animation = ''; } $('.zn i').style.left = `${(turned(m.half) ? 1 - s.ball[0] : s.ball[0]) * 100}%`; }
   if (!L.who || L.whoN !== L.log.length) { L.whoN = L.log.length; const h = whoHtml(L); if (h !== L.who) $('#who').innerHTML = L.who = h; }
   const b = $('#mb');
   if (L.tab === 'com') { if (L.dirty || L.n !== s.mode) { L.dirty = 0; L.n = s.mode; b.innerHTML = L.log.filter(e => s.mode !== '2d' || e.e || e.t < 0).slice(-60).reverse().map(e => `<div class="ev ${e.k}"><b>${e.m}</b><i style="background:${col(e.t)}"></i><span${own(e) ? ' translate="no"' : ''}>${esc(e.txt)}${e.k === 'goal' ? ` (${e.e.s[0]}–${e.e.s[1]})` : ''}</span></div>`).join(''); } }

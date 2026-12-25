@@ -31,6 +31,10 @@ for (const mode of ['2d', 'key', 'txt']) test(`every goal is told once and the f
     assert.equal(goals.length, m.goals.length); assert.deepEqual(s.seen.score, m.score); assert.equal(said.filter(l => l.k === 'goal').length, m.goals.length); assert.ok(said.every(l => l.txt && !/undefined|\{/.test(l.txt)));
   }
 });
+test('the teams change ends at half-time and go back for extra time', () => {
+  const seen = {}, m = make('POR', 'BAR', { neutral: 1, knockout: 1 }); show(m, '2d', (s, v) => { if (s.cur && !v.reveal && s.cur.kind !== 'whistle' && s.cur.half) (seen[s.cur.half] ??= new Set()).add(v.flip); });
+  for (const h in seen) assert.deepEqual([...seen[h]], [h % 2 === 0], `half ${h}`); assert.ok(seen[1] && seen[2]);
+});
 test('play goes on after a shot that stays out', () => {
   let n = 0, still = 0, px = 0, py = 0, w = null;
   for (let i = 0; i < 6; i++) { const m = make('POR', 'BAR'); show(m, '2d', (s, v) => {

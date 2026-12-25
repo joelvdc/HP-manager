@@ -19,15 +19,18 @@ export function kits(h, a) {
 const caged = (a, b) => [0, 1].some(e => { const x0 = e ? GL : L - GL - .95, x1 = x0 + .95; for (let i = 1; i < 12; i++) { const x = lerp(a.x, b.x, i / 12), y = lerp(a.y, b.y, i / 12); if (x > x0 && x < x1 && abs(y - C) < POST + .1) return true; } return false; });
 /** Keep a point inside the boards, round corners included. */
 const inside = (p, r = .5) => { p.x = clamp(p.x, r, L - r); p.y = clamp(p.y, r, W - r); const cx = p.x < 3 ? 3 : p.x > L - 3 ? L - 3 : p.x, cy = p.y < 3 ? 3 : p.y > W - 3 ? W - 3 : p.y, d = hypot(p.x - cx, p.y - cy); if (cx !== p.x && cy !== p.y && d > 3 - r) { p.x = cx + (p.x - cx) / d * (3 - r); p.y = cy + (p.y - cy) / d * (3 - r); } return p; };
-const gate = t => ({ x: t ? 24 : 16, y: W - .4 }); // both benches are on the same side, next to the timekeepers
+/** The teams change ends, and benches, for the second half and again for the second half of extra time. */
+export const turned = half => half % 2 === 0;
 
 export class MatchView {
   constructor(m, cols) {
-    this.m = m; m.rec = true; this.cols = cols; this.A = new Map(); this.gone = new Set(); this.b = { x: L / 2, y: C, z: 0 }; this.own = this.look = null; this.t = m.poss; this.clock = 0; this.P = []; this.force = new Map();
+    this.m = m; m.rec = true; this.flip = turned(m.half); this.cols = cols; this.A = new Map(); this.gone = new Set(); this.b = { x: L / 2, y: C, z: 0 }; this.own = this.look = null; this.t = m.poss; this.clock = 0; this.P = []; this.force = new Map();
     this.cam = { x: L / 2, y: C, z: 1 }; this.zoom = 1; this.sp = null; this.nextThink = this.nextRun = 0; this.sign = ''; this.fade = 0; this.net = 0; this.brk = this.hot = this.rush = 0;
     this.no = new Map(); for (let t = 0; t < 2; t++) { const a = m.all(t), gk = a.filter(u => u.p.p === 'GK'), sk = a.filter(u => u.p.p !== 'GK').sort((x, y) => x.p.i - y.p.i); gk.sort((x, y) => (y.k === 0) - (x.k === 0) || y.sec - x.sec).forEach((u, i) => this.no.set(u, i ? 10 : 1)); sk.forEach((u, i) => this.no.set(u, i + 2)); }
     this.lines(m.lines(), true); this.kickoff(m.h);
   }
+  /** The engine lets the home team attack towards x = 40 all match long; after a change of ends the rink is drawn the other way round. Both benches stay on the timekeepers' side. */
+  gate(t) { return { x: t ? 24 : 16, y: this.flip ? .4 : W - .4 }; }
   attach(cv) { this.cv = cv; this.g = cv.getContext('2d'); this.bg = null; this.resize(); }
   resize() {
     const r = this.cv.getBoundingClientRect(), d = min(window.devicePixelRatio || 1, 2.5); if (!r.width) return;
@@ -59,7 +62,7 @@ export class MatchView {
   lines(S, cut) {
     if (!S) return; this.side = S; const on = new Set();
     S.forEach((T, t) => T.L.forEach(([u, k]) => {
-      on.add(u); let a = this.A.get(u); const g = gate(t);
+      on.add(u); let a = this.A.get(u); const g = this.gate(t);
       if (!a) { a = { u, t, x: g.x, y: g.y, vx: 0, vy: 0, tx: 0, ty: 0, go: 0, face: -PI / 2, leg: random() * 6, ph: random() * 9, stun: 0, down: 0, run: null, mark: null }; this.A.set(u, a); }
       if (this.gone.delete(a)) a.run = null; a.k = k; a.net = k === 0 && !T.pull; a.sl = k === 0 && T.pull ? ['FW', .78, .5] : FORMS[this.m.T[t].tac.form][k] || ['MF', .5, .5];
     }));
@@ -161,6 +164,7 @@ export class MatchView {
   kickoff(h) { const a = this.who(h) || this.team(this.m.poss)[1]; this.t = a.t; this.P = []; this.sign = ''; this.look = null; this.b = { x: L / 2, y: C, z: 0 }; this.dead = true; this.own = a; this.sp = { kind: 'kick', t: a.t, u: a.u }; this.place(); a.x = L / 2 - (a.t ? -.6 : .6); a.y = C; a.face = a.t ? PI : 0; this.force.set(a, { x: a.x, y: a.y }); this.cam.x = L / 2; this.cam.y = C; }
   /** Start a highlight in the middle of play. */
   cut(f) {
+    this.flip = turned(f.half);
     this.lines(f.L0, true); this.sp = null; this.dead = false; this.flying = false; this.P = []; this.sign = ''; this.look = null; if (f.from[0] === .5 && f.from[1] === .5) return this.kickoff(f.h0);
     this.t = f.t0; this.b = { x: f.from[0] * L, y: f.from[1] * W, z: 0 }; const a = this.own = this.who(f.h0); this.place(); if (a) { a.x = this.b.x; a.y = this.b.y; } this.cam.x = this.b.x; this.cam.y = this.b.y;
   }
@@ -188,9 +192,9 @@ export class MatchView {
     return [go, this.fly(() => { const b = this.b, d0 = abs(b.y - y), d1 = abs(q.y - y); return { x: clamp(b.x + (q.x - b.x) * d0 / max(.1, d0 + d1), 3, L - 3), y }; }, { v }), this.fly(q, { r, v: v * .85 })];
   }
   play(f) {
-    const L0 = f.L0; this.lines(L0); this.next = f.L1; const e = inside({ x: f.to[0] * L, y: f.to[1] * W }, .6), o = this.who(f.h0), r = this.who(f.h) || o, k = f.kind; this.P = []; this.sign = ''; this.reveal = false; this.look = null; this.brk = 0;
+    this.flip = turned(f.half); const L0 = f.L0; this.lines(L0); this.next = f.L1; const e = inside({ x: f.to[0] * L, y: f.to[1] * W }, .6), o = this.who(f.h0), r = this.who(f.h) || o, k = f.kind; this.P = []; this.sign = ''; this.reveal = false; this.look = null; this.brk = 0;
     if (f.so) return this.duel1(f); const fresh = this.sp; this.dead = false;
-    if (k === 'whistle') { this.add({ d: .9, on: () => { this.dead = true; this.sign = f.more ? '' : 'Full-time'; } }, { d: .3, on: () => { this.reveal = true; if (f.more) { this.lines(f.L1, true); this.kickoff(f.h); } } }); return; }
+    if (k === 'whistle') { this.add({ d: .9, on: () => { this.dead = true; this.sign = f.more ? '' : 'Full-time'; } }, { d: .3, on: () => { this.reveal = true; if (f.more) { this.flip = turned(f.after.half); this.lines(f.L1, true); this.kickoff(f.h); } } }); return; }
     this.sp = null; this.force.clear(); if (!o) return this.add({ d: .2 });
     if (f.evs && f.evs.some(z => z.to)) this.add({ d: 1.5, on: () => { this.dead = true; this.sign = 'Time-out'; }, off: () => { this.dead = false; this.sign = ''; } });
     if (this.own !== o) this.add(this.fly(() => ({ x: o.x, y: o.y }), { r: o, v: 13 }));
@@ -263,7 +267,7 @@ export class MatchView {
     const on = [...this.team(0), ...this.team(1)], all = [...on, ...this.gone];
     for (const a of all) {
       if (a.down > 0) { a.down -= dt; a.vx *= .92; a.vy *= .92; continue; } a.stun = max(0, a.stun - dt);
-      const off = this.gone.has(a), f = off ? { ...gate(a.t), sp: 6.5 } : this.force.get(a), top = this.top(a); let q = f || { x: a.tx, y: a.ty }; const dd = hypot(q.x - a.x, q.y - a.y); if (!a.net && caged(a, q)) q = { x: q.x > L / 2 ? GL + .6 : L - GL - .6, y: C + (abs(a.y - C) > .5 ? sign(a.y - C) : sign(q.y - C) || 1) * 1.7 }; // round the goal, not through it
+      const off = this.gone.has(a), f = off ? { ...this.gate(a.t), sp: 6.5 } : this.force.get(a), top = this.top(a); let q = f || { x: a.tx, y: a.ty }; const dd = hypot(q.x - a.x, q.y - a.y); if (!a.net && caged(a, q)) q = { x: q.x > L / 2 ? GL + .6 : L - GL - .6, y: C + (abs(a.y - C) > .5 ? sign(a.y - C) : sign(q.y - C) || 1) * 1.7 }; // round the goal, not through it
       const d = hypot(q.x - a.x, q.y - a.y); let v = f ? (f.by ? min(f.max || top * 1.25, dd / max(.06, f.by - this.clock)) : min(f.sp || top, dd * 3.5)) : dd < .25 ? 0 : min(a.go === 2 ? top : a.go ? top * .8 : dd > 5 ? top * .85 : 4.6, dd * 1.7);
       if (a.stun) v *= .25; const ax = (d > .01 ? (q.x - a.x) / d * v : 0) - a.vx, ay = (d > .01 ? (q.y - a.y) / d * v : 0) - a.vy, n = hypot(ax, ay), lim = (f ? (f.max ? 60 : 22) : a.net ? 16 : 9) * dt, k = n > lim ? lim / n : 1; a.vx += ax * k; a.vy += ay * k; // wheels keep rolling
     }
@@ -275,7 +279,7 @@ export class MatchView {
       if (!a.net && a.x > e - .3 && a.x < e + 1.25 && abs(a.y - C) < 1.15) { if (a.x < e + .1 && a.x > L / 2 || a.x > e + .85 && a.x < L / 2) a.x = a.x > L / 2 ? e - .3 : e + 1.25; else a.y = C + (sign(a.y - C) || 1) * 1.15; } // the cage is solid
       const w = !a.net && v > 1.4 ? atan2(a.vy, a.vx) : atan2(b.y - a.y, b.x - a.x); let q = w - a.face; while (q > PI) q -= 2 * PI; while (q < -PI) q += 2 * PI; a.face += q * min(1, dt * (a.net ? 7 : 10));
     }
-    for (const a of this.gone) if (gap(a, gate(a.t)) < .7) { this.gone.delete(a); this.A.delete(a.u); }
+    for (const a of this.gone) if (gap(a, this.gate(a.t)) < .7) { this.gone.delete(a); this.A.delete(a.u); }
     if (this.own) { const a = this.own, s = this.stick(a), k = min(1, dt * 20); b.x = lerp(b.x, s.x, k); b.y = lerp(b.y, s.y, k); b.z *= .8; }
     this.fade = max(0, this.fade - dt * 2.6); this.net = max(0, this.net - dt);
     const c = this.cam, z = this.zoom, k = min(1, dt * 2), w = this.look || b; c.z = lerp(c.z, z === 1 ? 1 : this.sp && this.sp.kind !== 'kick' ? z + .3 : z, k); c.x = lerp(c.x, w.x, k * 1.4); c.y = lerp(c.y, w.y, k * 1.4);
@@ -285,16 +289,16 @@ export class MatchView {
 
   // ---------------------------------------------------------------- drawing
   draw() {
-    if (!this.bg) { this.resize(); if (!this.bg) return; } const g = this.g, z = this.cam.z, cw = this.cv.width, ch = this.cv.height, s = this.s * z, b = this.b;
-    const dx = clamp(cw / 2 - z * (this.ox + this.cam.x * this.s), cw - cw * z, 0), dy = clamp(ch / 2 - z * (this.oy + this.cam.y * this.s), ch - ch * z, 0), X = x => dx + z * (this.ox + x * this.s), Y = y => dy + z * (this.oy + y * this.s), dpr = min(window.devicePixelRatio || 1, 2.5);
+    if (!this.bg) { this.resize(); if (!this.bg) return; } const g = this.g, z = this.cam.z, cw = this.cv.width, ch = this.cv.height, s = this.s * z, b = this.b, U = x => (this.flip ? L - x : x), V = y => (this.flip ? W - y : y), turn = this.flip ? PI : 0;
+    const dx = clamp(cw / 2 - z * (this.ox + U(this.cam.x) * this.s), cw - cw * z, 0), dy = clamp(ch / 2 - z * (this.oy + V(this.cam.y) * this.s), ch - ch * z, 0), X = x => dx + z * (this.ox + U(x) * this.s), Y = y => dy + z * (this.oy + V(y) * this.s), dpr = min(window.devicePixelRatio || 1, 2.5);
     g.drawImage(this.bg, dx, dy, cw * z, ch * z); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineCap = g.lineJoin = 'round'; const R = this.s * lerp(1, z, .7) * .74;
-    if (this.net) { g.fillStyle = `rgba(255,220,80,${this.net})`; const x = b.x > L / 2 ? GL : L - GL - .92; g.fillRect(X(x), Y(C - POST), .92 * s, POST * 2 * s); }
-    const all = [...this.team(0), ...this.team(1), ...this.gone].sort((p, q) => p.y - q.y);
+    if (this.net) { g.fillStyle = `rgba(255,220,80,${this.net})`; const x = U(b.x) > L / 2 ? GL : L - GL - .92; g.fillRect(X(U(x)), Y(V(C - POST)), .92 * s, POST * 2 * s); }
+    const all = [...this.team(0), ...this.team(1), ...this.gone].sort((p, q) => V(p.y) - V(q.y));
     for (const a of all) {
-      const x = X(a.x), y = Y(a.y), c = a.net ? (a.t ? '#e8792b' : '#f7d038') : this.cols[a.t], v = hypot(a.vx, a.vy), flat = a.down > 0, dv = a.dive && this.clock > a.dive.from && this.clock < a.dive.until ? 1 : 0, S = this.stick(a), R1 = R * (a.net ? 1.08 : 1);
+      const x = X(a.x), y = Y(a.y), c = a.net ? (a.t ? '#e8792b' : '#f7d038') : this.cols[a.t], v = hypot(a.vx, a.vy), flat = a.down > 0, dv = a.dive && this.clock > a.dive.from && this.clock < a.dive.until ? 1 : 0, S = this.stick(a), way = S.f + turn, R1 = R * (a.net ? 1.08 : 1);
       g.fillStyle = 'rgba(60,30,0,.28)'; g.beginPath(); g.ellipse(x + R * .25, y + R * .4, R * 1.05, R * .85, 0, 0, 7); g.fill();
-      if (!flat) { const ex = X(S.x), ey = Y(S.y), q = S.f - 1.1; g.strokeStyle = '#2b1a0c'; g.lineWidth = s * .15; g.beginPath(); g.moveTo(x + cos(S.f) * R * .5, y + sin(S.f) * R * .5); g.lineTo(ex, ey); g.lineTo(ex + cos(q) * s * .4, ey + sin(q) * s * .4); g.stroke(); }
-      g.save(); g.translate(x, y); g.rotate(a.face);
+      if (!flat) { const ex = X(S.x), ey = Y(S.y), q = way - 1.1; g.strokeStyle = '#2b1a0c'; g.lineWidth = s * .15; g.beginPath(); g.moveTo(x + cos(way) * R * .5, y + sin(way) * R * .5); g.lineTo(ex, ey); g.lineTo(ex + cos(q) * s * .4, ey + sin(q) * s * .4); g.stroke(); }
+      g.save(); g.translate(x, y); g.rotate(a.face + turn);
       if (flat) { g.fillStyle = '#e3bd97'; g.beginPath(); g.arc(R * 1.35, 0, R * .4, 0, 7); g.fill(); g.fillStyle = '#1a1f24'; g.fillRect(-R * 1.8, -R * .5, R, R * .34); g.fillRect(-R * 1.8, R * .16, R, R * .34); g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, R * 1.2, R * .72, 0, 0, 7); g.fill(); }
       else {
         if (a.net) { const w = R1 * (dv ? 1.75 : 1.3); g.fillStyle = '#f4f4f2'; g.strokeStyle = '#20262b'; g.lineWidth = s * .07; for (const q of [-1, 1]) { g.beginPath(); g.rect(R1 * .2, q > 0 ? R1 * .06 : -w, R1 * .72, w - R1 * .06); g.fill(); g.stroke(); } } // leg pads
@@ -304,7 +308,7 @@ export class MatchView {
       g.restore(); if (!flat) { g.fillStyle = ink(c); g.font = `700 ${R * 1.25}px "Barlow Condensed",sans-serif`; g.fillText(this.no.get(a.u) || '', x, y + R * .07); }
     }
     const card = this.card; if (card && this.clock < card.until) { g.fillStyle = card.c === 'red' ? '#d5262c' : '#2a6fdb'; g.strokeStyle = '#fff'; g.lineWidth = s * .08; g.beginPath(); g.rect(X(card.a.x) - R * .55, Y(card.a.y) - R * 3.1, R * 1.1, R * 1.6); g.fill(); g.stroke(); }
-    const h = this.own || (this.P[0] && this.P[0].r); if (h && !this.sign) this.label(this.m.nm(h.u), X(h.x), Y(h.y) + (h.y < 2.6 ? 1 : -1) * R * 1.85, max(R * 1.3, 11 * dpr));
+    const h = this.own || (this.P[0] && this.P[0].r); if (h && !this.sign) this.label(this.m.nm(h.u), X(h.x), Y(h.y) + (V(h.y) < 2.6 ? 1 : -1) * R * 1.85, max(R * 1.3, 11 * dpr));
     const bx = X(b.x), by = Y(b.y), r = max(this.s * lerp(1, z, .6) * .24, 2.2 * dpr);
     g.fillStyle = 'rgba(60,30,0,.4)'; g.beginPath(); g.ellipse(bx + b.z * s * .2, by + r * .5 + b.z * s * .2, r, r * .7, 0, 0, 7); g.fill(); g.fillStyle = '#0c0c0e'; g.beginPath(); g.arc(bx, by - b.z * s * .7, r, 0, 7); g.fill(); g.lineWidth = max(1, r * .28); g.strokeStyle = '#fff'; g.stroke();
     if (this.sign) this.label(this.sign, cw / 2, ch * .13, ch * .1);
