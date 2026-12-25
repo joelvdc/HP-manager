@@ -41,10 +41,12 @@ const ICON = {
   cal: '<rect x="4" y="5" width="16" height="15" rx="1.5"/><path d="M4 10h16M8 3v4M16 3v4M8 14h3M13 14h3M8 17h3"/>',
   market: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>', comp: '<path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4c0 4 1 5 3 5M17 6h3c0 4-1 5-3 5M12 14v4M8 20h8"/>', club: '<path d="M3 9c0-3 18-3 18 0v7c0 3-18 3-18 0zM3 9c0 3 18 3 18 0M8 11v7M16 11v7"/>',
 };
+/** Today's match, once its screen has been opened and until it is played: the way back stays in reach on every tab. */
+const pending = () => (G && ui.md === G.d && W.myMatch(G)) || null;
 function shell(body, tab) {
   const c = W.me(G), t = W.table(G, c.lg, c.z && c.lg === 'pt2' ? c.z : 0), rk = t.findIndex(r => r.id === c.id) + 1, un = G.offers.length;
   return `<header class="hd cal"><button class="hb${scr === 'cal' ? ' on' : ''}" data-a="go" data-v="cal" aria-label="Fixtures"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON.cal}</svg></button><h1 class="ell">${esc(c.n)}</h1><div class="sub num"><span>${fmtDate(G.d)}</span><span>${t[rk - 1] && t[rk - 1].p ? nth(rk) : 'Pre-season'}</span><b class="${c.bal < 0 ? 'bad' : ''}">${money(c.bal)}</b></div></header>
-<main>${body}</main><nav>${[['home', 'Home'], ['squad', 'Squad'], ['tactics', 'Tactics'], ['market', 'Transfers'], ['comp', 'Tables'], ['club', 'Club']].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-a="go" data-v="${k}"${tab === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${n}${k === 'market' && un ? `<span class="dot">${un}</span>` : ''}</button>`).join('')}</nav>`;
+<main>${body}</main>${pending() ? '<div class="md"><button class="btn" data-a="mday">Back to match</button><button class="btn pri" data-a="mplay">Play match</button></div>' : ''}<nav>${[['home', 'Home'], ['squad', 'Squad'], ['tactics', 'Tactics'], ['market', 'Transfers'], ['comp', 'Tables'], ['club', 'Club']].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-a="go" data-v="${k}"${tab === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${n}${k === 'market' && un ? `<span class="dot">${un}</span>` : ''}</button>`).join('')}</nav>`;
 }
 const nth = n => `${n}${['th', 'st', 'nd', 'rd'][n % 10 > 3 || (n > 10 && n < 14) ? 0 : n % 10]}`;
 const isMe = id => W.mine(G, id) || W.own(G, id);
@@ -163,7 +165,7 @@ ${seg('lg', LGS.map(k => [k, k === 'pt2' ? 'Portugal 2' : W.LG[k].c]), lg)}<div 
     return shell(seg('tr', [['plan', 'Training'], ['rep', 'Monthly report']], tab) + b, 'club');
   },
   prematch() {
-    const f = W.myMatch(G), h = G.C[f.h], a = G.C[f.a], my = W.mySide(G, f), opp = f.h === my ? a : h, c = G.C[my], out = ui.out || [], t = opp.top !== false && opp.lg !== 'eu' && W.table(G, f.k === 'cl' && !f.t ? 'cl' : opp.lg, f.k === 'cl' && !f.t ? 0 : W.groupOf(G, opp.id)).find(r => r.id === opp.id);
+    ui.md = G.d; const f = W.myMatch(G), h = G.C[f.h], a = G.C[f.a], my = W.mySide(G, f), opp = f.h === my ? a : h, c = G.C[my], out = ui.out || [], t = opp.top !== false && opp.lg !== 'eu' && W.table(G, f.k === 'cl' && !f.t ? 'cl' : opp.lg, f.k === 'cl' && !f.t ? 0 : W.groupOf(G, opp.id)).find(r => r.id === opp.id);
     const os = W.side(G, opp.id), av = l => (l.reduce((s, p) => s + p.o, 0) / (l.length || 1)).toFixed(1), ag = W.aggregate(G, f), us = c.xi.map(i => G.P[i]).filter(Boolean), sr = serTxt(f);
     return `<header class="hd"><h1>${W.compName(f.k)}</h1><div class="sub"><span>${W.roundName(f)}</span><span>${fmtDay(f.d)}</span></div></header><main><div style="display:grid;gap:6px;margin-bottom:12px">${bar(h, 'w big')}${bar(a, 'w big')}</div>${ag ? `<p style="margin-bottom:12px">From the first leg, ${esc(h.n)} have ${ag[0]} and ${esc(a.n)} have ${ag[1]}.</p>` : ''}${sr ? `<p style="margin-bottom:12px">${sr.slice(5)}.</p>` : ''}
 <section class="pan"><div class="kv"><span>Venue</span><b>${f.n ? 'Neutral rink' : esc(h.st)}</b></div><div class="kv"><span>Your five, bench</span><b>${av(us)}, ${av(c.bn.map(i => G.P[i]).filter(p => p && p.p !== 'GK'))}</b></div><div class="kv"><span>Their five, bench</span><b>${av(os.xi)}, ${av(os.bench.filter(p => p.p !== 'GK'))}</b></div><div class="kv"><span>Their formation</span><b>${FORMN[os.tac.form]}</b></div>${opp.mgr ? `<div class="kv"><span>Their coach</span><b>${esc(opp.mgr)}</b></div>` : ''}${t && t.form.length ? `<div class="kv"><span>Their form</span>${form(t.form)}</div>` : ''}<div class="kv"><span>Danger man</span><b>${esc(os.xi.filter(p => p.p !== 'GK').sort((a, b) => b.o - a.o)[0].n)}</b></div></section>
@@ -408,7 +410,9 @@ const A = {
   new() { if (ui.saved && !ui.sure) { ui.sure = 1; return open(() => SH.confirm('Start again?', 'A new career replaces your saved one once you pick a club.', 'new', '', 'Start a new career')); } ui.sure = 0; app.insertAdjacentHTML('beforeend', '<div class="busy">Building squads…</div>'); setTimeout(() => { G = W.newGame((Date.now() ^ (Math.random() * 1e9)) | 0); go('pick', { lg: 'pt', pick: 'POR' }); }, 30); },
   pickclub(v) { ui.name = $('#mgr').value; ui.pick = v; render(true); },
   start() { const n = ($('#mgr').value || '').trim() || 'Manager'; W.takeJob(G, ui.pick || 'POR', n); doSave(); go('duties', { job: 1 }); },
-  go(v) { ui.sw = 0; if (v === 'comp') ui.cp = ''; if (v !== 'duties') ui.job = 0; if (v === 'market' && ui.mk === 'offers' && !G.offers.length) ui.mk = 'find'; if (v === 'tactics' && scr === 'prematch') ui.back = 1; else if (v === 'tactics') ui.tm = W.myTeams(G)[0] || G.me; go(v); },
+  go(v) { ui.sw = 0; if (v === 'comp') ui.cp = ''; if (v !== 'duties') ui.job = 0; if (v === 'market' && ui.mk === 'offers' && !G.offers.length) ui.mk = 'find'; if (v === 'tactics' && scr !== 'prematch') { const f = pending(); ui.tm = f ? W.mySide(G, f) : W.myTeams(G)[0] || G.me; } go(v); },
+  mday() { const f = pending(); if (!f) return go('home'); ui.sw = 0; ui.tm = W.mySide(G, f); ui.out = W.ready(G, ui.tm); doSave(); go('prematch'); },
+  mplay() { A.mday(); if (scr === 'prematch' && !ui.out.length) startMatch(false); },
   set(v, e) { const k = e.dataset.k; if (['spd', 'vw', 'mt'].includes(k)) { if (k === 'mt') { live.tab = v; live.n = -1; live.dirty = 1; } else { pref(k, v); if (k === 'spd') live.spd = v; else live.show.setMode(v); } for (const b of e.parentNode.children) { b.classList.toggle('on', b === e); b.setAttribute('aria-selected', b === e); } return paint(); } if (k === 'lang') { pref('lang', v); setLang(v); document.documentElement.lang = v; return render(true); } if (k === 'lg') ui.name = $('#mgr').value; if (k === 'cp') ui.rd = 0; ui[k] = v; render(); },
   train(v) { go('train', { tr: v }); },
   cands(v) { open(() => { const x = G.staff[v]; return `<h2>${Z.ROLES[v]}</h2><p class="sm mut" style="margin:6px 0 10px">${x ? `${esc(x.n)} has skill ${x.r}. Replacing them costs a pay-off of ${money(Z.severance(x))}.` : 'Nobody has the job now.'}</p>${G.cand[v].map((p, i) => `<section class="pan"><div class="row"><b class="grow">${esc(p.n)}</b><span class="sm mut num">${money(p.w)}/wk</span><span class="ov ${skCls(p.r)}">${p.r}</span></div><p class="sm mut" style="margin:4px 0 8px">${Z.effect(G, v, p.r)}</p><button class="btn" data-a="hire" data-v="${v}" data-n="${i}">Hire</button></section>`).join('') || '<p class="mut">Nobody else is looking for work this month.</p>'}`; }); },
@@ -519,7 +523,7 @@ window.onAndroidBack = () => {
   if (working) return true; if (sheet) { if (!sheet.lock) A.close(); return true; }
   if (scr === 'title') return false; if (scr === 'pick') { G = null; go('title'); return true; }
   if (scr === 'match') { A.mpause(); return true; } if (['full', 'review', 'jobs'].includes(scr) || (scr === 'duties' && ui.job)) return true;
-  if (scr === 'home') { doSave(); return false; } if (scr === 'comp' && ui.cp) { A.cp(''); return true; } go(['duties', 'staff', 'train'].includes(scr) ? 'club' : 'home'); return true;
+  if (scr === 'home') { doSave(); return false; } if (scr === 'comp' && ui.cp) { A.cp(''); return true; } if (['duties', 'staff', 'train'].includes(scr)) go('club'); else if (scr !== 'prematch' && pending()) A.mday(); else go('home'); return true;
 };
 window.onAndroidPause = () => { if (G && G.me && scr !== 'match') doSave(); };
 window.__hpm = { Z, missing, setLang, tr, get G() { return G; }, get live() { return live; }, get scr() { return scr; }, W, M, R };
