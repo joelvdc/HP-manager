@@ -15,12 +15,13 @@ export function touch(m) {
 }
 /** Worth showing in Highlights? */
 export const isKey = f => !!f.so || (!!f.shot && (['goal', 'post'].includes(f.shot.res) || ['pen', 'dfh', 'empty'].includes(f.shot.how) || f.shot.xg > (f.shot.res === 'save' ? .11 : .17))) || f.evs.some(e => e.k === 'red' || e.k === 'blue');
-/** If a highlight starts with the first of these touches, how many follow it; otherwise -1. */
+/** If a highlight starts with the first of these touches, how many follow it; otherwise -1. After a shot that stays out it runs on, to show who gets the ball. */
 export function highlight(fs) {
   const j = fs.findIndex(isKey); if (j < 0) return -1; const t = fs[j].t0; let s = j; if (fs[j].so) return j ? -1 : 0;
   while (s > 0 && j - s < 4 && fs[s - 1].t0 === t && !fs[s - 1].shot && !['whistle', 'stop', 'clock'].includes(fs[s - 1].kind)) s--;
   if (j - s < 2 && s > 0 && !fs[s - 1].shot && fs[s - 1].kind !== 'whistle') s--; // the moment the ball was won
-  return s ? -1 : j;
+  if (s) return -1; let n = j; if (fs[j].shot && fs[j].shot.res !== 'goal') while (n < j + 2 && fs[n + 1] && !fs[n + 1].so && !['whistle', 'stop', 'clock'].includes(fs[n + 1].kind)) n++;
+  return n;
 }
 
 export const SAY = {

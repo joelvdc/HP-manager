@@ -24,7 +24,7 @@ const gate = t => ({ x: t ? 24 : 16, y: W - .4 }); // both benches are on the sa
 export class MatchView {
   constructor(m, cols) {
     this.m = m; m.rec = true; this.cols = cols; this.A = new Map(); this.gone = new Set(); this.b = { x: L / 2, y: C, z: 0 }; this.own = this.look = null; this.t = m.poss; this.clock = 0; this.P = []; this.force = new Map();
-    this.cam = { x: L / 2, y: C, z: 1 }; this.zoom = 1; this.sp = null; this.nextThink = this.nextRun = 0; this.sign = ''; this.fade = 0; this.net = 0; this.brk = 0;
+    this.cam = { x: L / 2, y: C, z: 1 }; this.zoom = 1; this.sp = null; this.nextThink = this.nextRun = 0; this.sign = ''; this.fade = 0; this.net = 0; this.brk = this.hot = this.rush = 0;
     this.no = new Map(); for (let t = 0; t < 2; t++) { const a = m.all(t), gk = a.filter(u => u.p.p === 'GK'), sk = a.filter(u => u.p.p !== 'GK').sort((x, y) => x.p.i - y.p.i); gk.sort((x, y) => (y.k === 0) - (x.k === 0) || y.sec - x.sec).forEach((u, i) => this.no.set(u, i ? 10 : 1)); sk.forEach((u, i) => this.no.set(u, i + 2)); }
     this.lines(m.lines(), true); this.kickoff(m.h);
   }
@@ -98,6 +98,7 @@ export class MatchView {
       const set = (a, p, go = 0) => { const q = this.mir(t, p.x, p.y); a.tx = q.x; a.ty = q.y; a.go = go; }, g = me.find(a => a.net);
       if (this.sp) { this.setPiece(t, out, g, set); continue; }
       if (g) set(g, this.keep(bo, has), 1);
+      if (this.rush > this.clock && !this.own) { for (const p of out) { const h = this.mir(t, p.x, p.y); set(p, { x: lerp(h.x, bo.x, .8), y: clamp(C + (h.y - C) * 1.3, 2, W - 2) }, 2); } continue; } // the penalty is taken: everybody races in
       if (has) this.attack(t, out, foes, bo, bp, by, set); else this.defend(t, out, foes, bo, bp, by, set);
     }
   }
@@ -112,7 +113,7 @@ export class MatchView {
         let q = null, qd = 3; for (const p of foes) { const d = hypot(p.x - h.x, p.y - h.y); if (d < qd) { q = p; qd = d; } } if (q) { const d = max(.4, qd); w.x += (h.x - q.x) / d * (3 - qd) * .6; w.y += (h.y - q.y) / d * (3 - qd) * .9; } // lose the marker
         const d = hypot(h.x - bo.x, h.y - bo.y); if (d < 3.6 && d > .1) { w.x += (h.x - bo.x) / d * 1.6; w.y += (h.y - bo.y) / d * 2.2; } // give the one on the ball room
       }
-      set(a, w, this.brk > this.clock ? 2 : 0);
+      set(a, w, max(this.brk, this.rush) > this.clock ? 2 : 0);
     }
   }
   /** Give every skater one of the spots, each spot to whoever is nearest. */
@@ -126,14 +127,14 @@ export class MatchView {
       const s = (by - .5) * 5, tri = this.share(me, me.length > 2 ? [[10.2, C + s * .9], [5.8, C - 1.9 + s * .55], [5.8, C + 1.9 + s * .55], [8, C]] : [[8.4, C + s], [5.4, C + s * .3]], t);
       for (const a of me) set(a, a === close && hypot(bo.x - gx, bo.y - C) < 10 && !this.dead ? lerpP(tri.get(a), press(1.8), .6) : tri.get(a), 1); return;
     }
-    const taken = new Set(), man = T.press > 0 && (T.press === 2 || bp < .62), hunt = bp < [.42, .62, 1][T.press], pr = [];
+    const taken = new Set(), man = T.press > 0 && (T.press === 2 || bp < .62), hunt = this.hot > this.clock || bp < [.42, .62, 1][T.press], pr = [];
     for (const a of me) for (const f of foes) if (f.a !== this.own) { const w = this.mir(t, a.x, a.y); pr.push([hypot(f.x - w.x, f.y - w.y) - (a.mark === f.a ? 2.5 : 0), a, f]); }
     pr.sort((p, q) => p[0] - q[0]); const m = new Map(); for (const [, a, f] of pr) if (a !== close && !m.has(a) && !taken.has(f.a)) { taken.add(f.a); m.set(a, f); a.mark = f.a; }
     for (const a of me) {
       const w = this.base(a, false, bp, by), f = m.get(a);
       if (a === close && hunt && !this.dead) { set(a, press(bp < .3 ? 1.5 : 1.9), 2); continue; }
       if (f && bp < .75) { const dx = gx - f.x, dy = C - f.y, n = max(.6, hypot(dx, dy)), k = man ? .85 : .4; w.x = lerp(w.x, f.x + dx / n * 1.4, k); w.y = lerp(w.y, f.y + dy / n * 1.4 + (bo.y - f.y) * .06, k); } // goal side of the opponent
-      w.x = max(w.x, gx + .9); set(a, w, this.mir(t, a.x, a.y).x > w.x + 4 ? 2 : 0); // race back when caught up the rink
+      w.x = max(w.x, gx + .9); set(a, w, this.rush > this.clock || this.mir(t, a.x, a.y).x > w.x + 4 ? 2 : 0); // race back when caught up the rink
     }
   }
   /** Every second or so somebody without the ball makes a move: across the goal, round the back, out to shoot. */
@@ -172,6 +173,10 @@ export class MatchView {
   }
   /** Where a team-mate can meet the ball: the engine's spot, or as near to it as they get in the time. */
   meet(r, e, time) { const d = gap(r, e), m = max(1.2, this.top(r) * time * .8), k = d > m ? m / d : 1; return inside({ x: lerp(r.x, e.x, k), y: lerp(r.y, e.y, k) }, .7); }
+  /** A loose ball: it comes off the boards or the pads while r races to it, and they meet on the way. */
+  chase(r, e, v, h) {
+    const q = {}, w = { d: 0 }, go = this.fly(q, { r, v, h }), on = go.on; go.before = () => { let t = .3; for (let i = 0; i < 8; i++) { Object.assign(q, this.meet(r, e, t)); t = lerp(t, max(.25, gap(this.b, q) / v), .6); } w.d = t; }; go.on = p => { on(p); p.d = max(p.d, w.d); this.force.set(r, { x: q.x, y: q.y, by: this.clock + p.d }); }; return go;
+  }
   /** Skate with the ball, away from the nearest opponent. */
   carry(o, d, to, sp) {
     return { d, on: () => { if (!to) { const s = o.t ? -1 : 1, q = this.near(1 - o.t, o), tight = q && gap(o, q) < 2.6, side = q ? sign(o.y - q.y) || 1 : 1, far = this.top(o) * d * .6, deep = o.t ? o.x < 9 : o.x > L - 9; to = inside({ x: o.x + s * far * (deep ? .15 : tight ? .35 : .9), y: o.y + (tight ? side * far * .8 : rnd(-.6, .6) * far) }, .8); } this.own = o; this.t = o.t; this.force.set(o, { x: to.x, y: to.y, sp: sp || this.top(o) * .8 }); }, tick: () => gap(o, to) < .5, off: () => this.force.delete(o) };
@@ -231,10 +236,10 @@ export class MatchView {
   }
   strike(f, u, r, e, spot) {
     const s = f.shot, t = u.t, dir = t ? -1 : 1, gx = t ? L - GL : GL, y = s.to[1] * W, res = s.res, g = this.gk(1 - t), v = s.how === 'wrap' ? 10 : spot ? 23 : rnd(22, 27), clear = () => { this.sp = null; this.dead = false; this.force.clear(); }; let end;
-    const loose = (sp, h = 0) => (r === g && g ? [{ d: .1, on: clear }, this.fly(() => ({ x: g.x + dir * -.5, y: g.y }), { r: g, v: 7 }), { d: .35 }] : [{ d: .01, on: () => { clear(); this.t = r.t; } }, ...(spot || gap(r, e) > 7 ? [this.fly(e, { v: sp * .8, h }), { d: 2.2, on: () => this.force.set(r, { x: e.x, y: e.y, sp: this.top(r) }), tick: () => gap(r, e) < 1, off: () => { this.force.delete(r); this.own = r; } }] : [this.fly(() => this.meet(r, e, gap(this.b, e) / sp + .35), { r, v: sp, h })])]);
+    const loose = (sp, h = 0) => (r === g && g ? [{ d: .1, on: clear }, this.fly(() => ({ x: g.x + dir * -.5, y: g.y }), { r: g, v: 9 }), { d: .1 }] : [{ d: .01, on: () => { clear(); this.t = r.t; this.hot = this.clock + 2.5; } }, this.chase(r, e, sp, h)]);
     if (res === 'block') { this.add(this.fly(() => { const b = this.b, q = { x: b.x + dir * min(2.6, abs(gx - b.x) * .5), y: b.y + (y - b.y) * .4 }, d = this.near(1 - t, q); if (d) this.force.set(d, { ...q, by: this.clock + .14 }); return q; }, { v }), { d: .01, on: () => { this.reveal = true; } }, ...loose(8, .5)); return; }
-    if (res === 'goal') end = { x: gx + dir * .62, y }; else if (res === 'save') end = { x: gx - dir * .75, y }; else if (res === 'post') end = { x: gx, y: C + sign(y - C) * POST }; else end = { x: dir > 0 ? L - .15 : .15, y: spot || s.how === 'empty' ? y : clamp(y, 3.4, W - 3.4) };
-    this.add({ d: .1, on: () => { this.own = u; u.swing = this.clock; if (spot && !f.so) { this.sp = null; this.dead = false; } } }, { d: .01, on: () => { if (!g) return; const T = gap(this.b, end) / v; this.dive(g, gx, dir, res === 'save' ? y : res === 'goal' ? (random() < .3 ? C - (y - C) : lerp(g.y, y, .5)) : clamp(lerp(g.y, y, .7), C - 1, C + 1), T, res === 'goal'); } }, this.fly(end, { v, h: res === 'miss' ? .5 : rnd(0, .5) }), { d: .01, on: () => { this.reveal = true; } });
+    if (res === 'goal') end = { x: gx + dir * .62, y }; else if (res === 'save') end = { x: gx - dir * .75, y }; else if (res === 'post') end = { x: gx, y: C + sign(y - C) * POST }; else end = { x: dir > 0 ? L - .15 : .15, y: spot || s.how === 'empty' ? y + sign(y - C) * rnd(.6, 2) : clamp(y, 3.4, W - 3.4) };
+    this.add({ d: .1, on: () => { this.own = u; u.swing = this.clock; if (spot && !f.so) { this.sp = null; this.dead = false; this.rush = this.clock + 3; } } }, { d: .01, on: () => { if (!g) return; const T = gap(this.b, end) / v; this.dive(g, gx, dir, res === 'save' ? y : res === 'goal' ? (random() < .3 ? C - (y - C) : lerp(g.y, y, .5)) : clamp(lerp(g.y, y, .7), C - 1, C + 1), T, res === 'goal'); } }, this.fly(end, { v, h: res === 'miss' ? .5 : rnd(0, .5) }), { d: .01, on: () => { this.reveal = true; } });
     if (res === 'goal') {
       this.add({ d: 2.5, on: () => { this.dead = true; this.net = .5; this.force.clear(); const c = { x: gx - dir * rnd(3, 7), y: random() < .5 ? 2 : W - 2 }; this.force.set(u, { ...c, sp: 6.5 }); this.team(t).filter(a => a !== u && !a.net).forEach((a, i) => this.force.set(a, { x: c.x - dir * (1 + (i % 2) * .9), y: c.y + (c.y < C ? 1 : -1) * (.6 + i * .6), sp: 6.5, mob: 1 })); this.look = u; } });
       this.add({ d: .2, on: () => { this.look = null; if (!f.so) { this.lines(f.L1, true); this.kickoff(f.h); } } }); return;

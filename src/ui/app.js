@@ -404,7 +404,7 @@ function paint() {
   if (!L.who || L.whoN !== L.log.length) { L.whoN = L.log.length; const h = whoHtml(L); if (h !== L.who) $('#who').innerHTML = L.who = h; }
   const b = $('#mb');
   if (L.tab === 'com') { if (L.dirty || L.n !== s.mode) { L.dirty = 0; L.n = s.mode; b.innerHTML = L.log.filter(e => s.mode !== '2d' || e.e || e.t < 0).slice(-60).reverse().map(e => `<div class="ev ${e.k}"><b>${e.m}</b><i style="background:${col(e.t)}"></i><span${own(e) ? ' translate="no"' : ''}>${esc(e.txt)}${e.k === 'goal' ? ` (${e.e.s[0]}–${e.e.s[1]})` : ''}</span></div>`).join(''); } }
-  else if (L.tab === 'pl') { const n = `pl${Math.floor(m.sec / 5)}.${L.log.length}.${m.T.map(T => T.units.map(([, u]) => u.k)).join()}`; if (L.n !== n) { L.n = n; b.innerHTML = playersHtml(m, L); } }
+  else if (L.tab === 'pl') { const n = `pl${Math.floor(m.sec / 5)}.${L.log.length}.${m.T.map(T => T.units.map(([, u]) => u.p.i + ':' + u.k)).join()}`; if (L.n !== n) { L.n = n; b.innerHTML = playersHtml(m, L); } }
   else { const mi = Math.floor(m.sec / 60); if (L.n === mi + L.tab) return; L.n = mi + L.tab;
     b.innerHTML = L.tab === 'st' ? statsHtml(m, L.f) : L.res.filter(x => x.f.k === L.f.k).map(({ f, m: o }) => { const g = o.goals.filter(z => Math.floor(evMin(z.m)) <= mi + 1), s = [g.filter(z => !z.t).length, g.filter(z => z.t).length], l = g[g.length - 1]; return `<div class="pl"><span class="grow r">${bar(G.C[f.h])}</span><b class="num c" style="min-width:44px;font:700 19px var(--disp)">${s[0]}–${s[1]}</b><span class="grow">${bar(G.C[f.a])}${l ? `<span class="sm mut" style="display:block">${l.m} ${esc(l.n)}</span>` : ''}</span></div>`; }).join('') || '<p class="mut">No other matches in this competition today.</p>'; }
 }

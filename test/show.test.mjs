@@ -31,6 +31,14 @@ for (const mode of ['2d', 'key', 'txt']) test(`every goal is told once and the f
     assert.equal(goals.length, m.goals.length); assert.deepEqual(s.seen.score, m.score); assert.equal(said.filter(l => l.k === 'goal').length, m.goals.length); assert.ok(said.every(l => l.txt && !/undefined|\{/.test(l.txt)));
   }
 });
+test('play goes on after a shot that stays out', () => {
+  let n = 0, still = 0, px = 0, py = 0, w = null;
+  for (let i = 0; i < 6; i++) { const m = make('POR', 'BAR'); show(m, '2d', (s, v) => {
+    const f = s.cur, h = f && f.shot; if (h && !f.so && h.res !== 'goal' && v.reveal && (!w || w.f !== f)) { w = { f, t: 0 }; n++; if (h.res !== 'save') assert.notEqual(f.h.p.p, 'GK', 'the goalkeeper does not pick up a ball that missed the goal'); }
+    if (w && (w.t += .05) < 3 && !v.dead && Math.hypot(v.b.x - px, v.b.y - py) < .05) still += .05; px = v.b.x; py = v.b.y;
+  }); }
+  assert.ok(n > 200); assert.ok(still / n < .3, `the ball lies still for ${still / n} s after a shot`);
+});
 test('changes made while the view is ahead count from the moment shown', () => {
   for (const mode of ['2d', 'key', 'txt']) {
     const m = make('POR', 'SLB'), v = new MatchView(m, ['#0000ff', '#ff0000']), said = [], s = new Show(m, mode, v, { line: l => said.push(l), goal() {} }); m.T[0].tac.rot = 3; let n = 0;
