@@ -6,6 +6,14 @@ import { Match } from '../src/engine/match.js';
 
 const G = W.newGame(4);
 const make = (a, b, opt) => new Match([W.side(G, a), W.side(G, b)], opt), play = (a, b, opt) => make(a, b, opt).run();
+test('the vice-captain takes over when the captain is sent off or injured, not when resting', () => {
+  let n = 0; for (let i = 0; i < 6; i++) {
+    const m = make('POR', 'SLB'), [a, b] = m.T[0].cp, u = x => m.all(0).find(z => z.p.i === x); if (!u(a) || !u(b)) continue; n++; assert.equal(m.captain(0), a);
+    if (i % 2 === 0 && u(a).k > 0) { m.sub(0, u(a), m.T[0].B.find(z => z.p.p !== 'GK')); assert.equal(m.captain(0), a); }
+    if (i % 2 && u(a).k >= 0) m.injure(0, u(a)); else { const was = m.captain(0); u(a).out = 'red'; m.armband(0, was); }
+    assert.equal(m.captain(0), b); assert.equal(m.ev[m.ev.length - 1].k, 'cap'); m.run(); assert.equal(m.ev.filter(e => e.k === 'red' || e.k === 'inj' || e.k === 'cap').length > 0, true);
+  } assert.ok(n);
+});
 test('a match ends with consistent numbers', () => {
   for (let i = 0; i < 40; i++) {
     const m = play('POR', 'SLB'); assert.equal(m.goals.length, m.score[0] + m.score[1]);
@@ -22,7 +30,7 @@ test('nobody is on the rink twice, and a suspended team plays short', () => {
     const m = make('POR', 'OCB');
     while (!m.done) {
       if (m.pause) m.resume(); m.step();
-      for (const t of [0, 1]) { const T = m.T[t], n = Math.max(3, 5 - T.short.length); if (T.short.length) short++; assert.ok(T.L.length <= 5); if (!m.done) assert.equal(T.L.length, n, `${T.L.length} skaters with ${T.short.length} suspensions`); assert.equal(new Set(m.all(t).map(u => u.p.i)).size, m.all(t).length); for (const u of T.L) assert.ok(!u.red && !(u.box > m.sec), 'a suspended player is on the rink'); }
+      for (const t of [0, 1]) { const T = m.T[t], n = T.short.length ? 4 : 5; /* a second suspension waits for the first to end (article 31) */ if (T.short.length) short++; assert.ok(T.L.length <= 5); if (!m.done) assert.equal(T.L.length, n, `${T.L.length} skaters with ${T.short.length} suspensions`); assert.equal(new Set(m.all(t).map(u => u.p.i)).size, m.all(t).length); for (const u of T.L) assert.ok(!u.red && !(u.box > m.sec), 'a suspended player is on the rink'); }
     }
   }
   assert.ok(short > 20, 'suspensions do happen');

@@ -7,8 +7,8 @@ android {
         applicationId 'com.hpmanager.game'
         minSdk 26
         targetSdk 36
-        versionCode 13
-        versionName '1.8.2'
+        versionCode 14
+        versionName '1.9.0'
     }
     buildTypes {
         // Signed with the local debug key so the APK installs straight away.

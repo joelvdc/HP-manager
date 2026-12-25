@@ -11,6 +11,8 @@ const ENDS = [1500, 3000, 3300, 3600];
 export const shortName = n => { const p = n.split(' '); return p.length > 1 ? p.slice(1).join(' ') : n; };
 const BLUE = 120, RED = 240, SHOTCLOCK = 45;
 const MOMENT = ['sec', 'half', 'done', 'pause', 'pens', 'poss', 'firstKick', 'bx', 'by', 'clk', 'brk', 'pre', 'preT', 'h', 'nd', 'free', 'lm', 'lastEv'];
+/** Who wears the armband: the first of the team's captains, in order, who is in the match squad and neither sent off nor injured. A captain on the bench keeps it. */
+export const wearer = (cp, units) => cp.find(i => units.some(u => u.p.i === i && !u.out && !u.inj));
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export class Match {
@@ -19,7 +21,7 @@ export class Match {
     this.opt = opt; // {neutral, knockout, agg:[h,a]}
     this.sec = 0; this.half = 1; this.done = false; this.pause = null; this.phase = rnd() * 9;
     this.T = sides.map(s => ({
-      id: s.id, name: s.name, tac: { rot: 1, ...s.tac }, ai: s.ai, talk: s.talk || 0, boost: 0, L: s.xi.map((p, k) => this.unit(p, k)), B: s.bench.map(p => this.unit(p, -1)),
+      id: s.id, name: s.name, cp: s.cp || [], tac: { rot: 1, ...s.tac }, ai: s.ai, talk: s.talk || 0, boost: 0, L: s.xi.map((p, k) => this.unit(p, k)), B: s.bench.map(p => this.unit(p, -1)),
       short: [], fouls: 0, pull: false, to: 2, lr: 0,
       st: { sh: 0, on: 0, xg: 0, pos: 0, pa: 0, ok: 0, fo: 0, pen: 0, penG: 0, dfh: 0, dfhG: 0, bl: 0, ye: 0, re: 0, pp: 0, ppG: 0 },
     }));
@@ -33,6 +35,9 @@ export class Match {
   /** The name used in the commentary: a surname, with an initial when somebody else in this match has the same one. */
   nm(u) { const n = shortName(u.p.n); return this.twins.has(n) && n !== u.p.n ? `${u.p.n[0]}. ${n}` : n; }
   all(t) { return [...this.T[t].L, ...this.T[t].B]; }
+  captain(t) { return wearer(this.T[t].cp, this.all(t)); }
+  /** Say who takes over if the captain has just had to leave the match; the sending-off or the injury stays the event of this touch. */
+  armband(t, was) { const i = this.captain(t), e = this.lastEv; if (i === undefined || i === was) return; this.log('cap', t, `${this.nm(this.all(t).find(u => u.p.i === i))} takes over as captain`, { u: i }); this.lastEv = e; }
   get min() { return Math.floor(this.sec / 60) + 1; }
   get clock() { return mmss(Math.min(this.sec, ENDS[this.half - 1])); }
   log(k, t, txt, extra) { const e = { m: `${Math.min(this.min, ENDS[this.half - 1] / 60)}'`, k, t, txt, s: this.score.slice(), ...extra }; this.ev.push(e); this.lastEv = e; return e; }
@@ -228,7 +233,7 @@ export class Match {
       this.x.card = red || d.bc >= 2 ? 'red' : 'blue';
       this.poss = o; this.h = v; const third = blue && d.bc >= 2, rd = red || third; d.bc++; d.r -= rd ? 1.4 : .5; if (blue) T.st.bl++; if (rd) T.st.re++;
       this.log(rd ? 'red' : 'blue', t, rd ? `${third ? 'Third blue card' : 'Red card'}! ${this.nm(d)} is sent off and ${T.name} play four minutes a man short` : `Blue card: ${this.nm(d)} sits out two minutes after bringing down ${this.nm(v)}`, { u: d.p.i });
-      if (rd) d.red = red ? 2 : 1; this.suspend(t, d, rd);
+      const cap = this.captain(t); if (rd) d.red = red ? 2 : 1; this.suspend(t, d, rd); this.armband(t, cap);
       return this.setPiece(o, area ? 'pen' : 'dfh');
     }
     if (rnd() < .1) { d.yc++; T.st.ye++; if (d.yc === 2) { this.x.card = 'blue'; d.yc = 0; d.bc++; T.st.bl++; d.r -= .4; this.log('blue', t, `Second warning for ${this.nm(d)}: blue card, two minutes out`, { u: d.p.i }); this.poss = o; this.h = v; this.suspend(t, d, false); return this.setPiece(o, area ? 'pen' : 'dfh'); } this.log('yellow', t, `${this.nm(d)} is warned for a foul on ${this.nm(v)}`, { u: d.p.i }); }
@@ -354,8 +359,9 @@ export class Match {
   /** One minute to breathe and listen: two in each half, none in extra time. */
   timeout(t) { const T = this.T[t]; if (T.to < 1 || this.half > 2) return false; T.to--; for (let i = 0; i < 2; i++) for (const u of this.T[i].L) u.e = Math.min(100, u.e + 14); T.boost = this.sec + 180; this.log('info', t, `Time-out for ${T.name}`, { to: 1 }); return true; }
   injure(t, u) {
+    const cap = this.captain(t);
     u.inj = Math.max(2, Math.round(Math.exp(rf(.9, 4.1)))); u.f *= .7; const s = this.bestSub(t, u.k);
-    this.log('inj', t, `${u.p.n} is hurt and leaves the rink`, { u: u.p.i }); if (s) this.sub(t, u, s); else u.stay = true;
+    this.log('inj', t, `${u.p.n} is hurt and leaves the rink`, { u: u.p.i }); if (s) this.sub(t, u, s); else u.stay = true; this.armband(t, cap);
   }
   aiThink() {
     const m = Math.floor(this.sec / 20); if (m === this.lm) return; this.lm = m;

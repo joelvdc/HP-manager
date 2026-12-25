@@ -17,7 +17,7 @@ h2{font-size:24px}h3{font-size:19px}
 main{flex:1;overflow-y:auto;padding:14px 14px 24px;overscroll-behavior:contain}
 nav{display:flex;background:var(--pan);border-top:1px solid var(--line);flex:none}
 .md{display:flex;gap:8px;flex:none;padding:8px 14px;background:var(--pan);border-top:1px solid var(--line)}.md .btn{flex:1;margin:0}.md~.toast{bottom:136px}
-.mres{padding-bottom:12px;position:sticky;bottom:-22px;margin-bottom:-22px;display:flex;gap:8px;background:var(--bg);box-shadow:0 0 0 14px var(--bg)}.mres .btn{flex:1;margin:0}
+.mres{z-index:3;padding-bottom:12px;position:sticky;bottom:-22px;margin-bottom:-22px;display:flex;gap:8px;background:var(--bg);box-shadow:0 0 0 14px var(--bg)}.mres .btn{flex:1;margin:0}
 .pl.off .nm{color:var(--mut)}
 .face{position:relative;height:368px;margin:10px 0;background:repeating-linear-gradient(90deg,#d9b27c 0 3.5%,#d3aa72 3.5% 7%,#deb985 7% 10.5%);border:5px solid #f3f5f6;border-radius:34px;overflow:hidden}
 .face:before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:#1f4e8c}.face:after{content:"";position:absolute;left:50%;top:50%;width:22%;aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid #1f4e8c;border-radius:50%}
@@ -104,3 +104,4 @@ button.l{text-align:left}
 .pl.nxt{background:rgba(255,255,255,.07);border-radius:6px}
 .who{display:flex;gap:8px;flex:none;padding:6px 10px 0;font:500 15px/1.4 var(--disp);max-height:140px;overflow-y:auto}.who>div{flex:1;min-width:0;min-height:22px;border-left:4px solid;padding-left:7px}.who>div:last-child{border-left:0;border-right:4px solid;padding:0 7px 0 0}.who p{display:flex;flex-wrap:wrap;column-gap:10px}.who>div:last-child p{justify-content:flex-end}.who span{color:var(--mut)}.who b{color:var(--tx);font-weight:600}
 .mk{display:inline-block;width:9px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}.mk.goal{width:10px;height:10px;border-radius:50%;background:#fff;vertical-align:0}.mk.blue{background:#4c9bff}.mk.red{background:#ff4d4d}.mk.yellow{background:#ffd84d}.mk.inj{height:9px;width:9px;background:linear-gradient(#ff8a7a,#ff8a7a) center/3px 100% no-repeat,linear-gradient(#ff8a7a,#ff8a7a) center/100% 3px no-repeat;border-radius:0}
+.cap{display:inline-block;font:700 11.5px/15px var(--disp);padding:0 4px;border-radius:3px;background:#ffd84d;color:#111;vertical-align:1px}.sl .cap{position:absolute;top:0;left:calc(50% + 11px)}

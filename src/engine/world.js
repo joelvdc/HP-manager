@@ -190,6 +190,25 @@ export function objective(G, c) {
   if (!L.po) return r <= 2 ? { r: 1, x: r, t: 'Win the league' } : r <= 4 ? { r: 4, x: r, t: 'Finish in the top four' } : r <= 7 ? { r: 7, x: r, t: 'Finish in the top seven' } : stay;
   return r <= 2 ? { r: 2, x: r, t: 'Reach the championship final' } : r <= 5 ? { r: 4, x: r, t: 'Reach the semi-finals' } : r <= L.po ? { r: L.po, x: r, t: 'Reach the play-offs' } : stay;
 }
+/** A team's players in the order they would wear the armband: captain, vice-captain, then the others, experience and ability first. */
+export function captains(G, id) {
+  const s = squad(G, id), ids = new Set(s.map(p => p.i)), kept = (G.C[id].cp || []).filter(i => ids.has(i)), rank = p => p.o + Math.min(age(p, G.y), 33) * .6 - (p.p === 'GK' ? 3 : 0);
+  return [...kept, ...s.filter(p => !kept.includes(p.i)).sort((a, b) => rank(b) - rank(a) || a.i - b.i).map(p => p.i)];
+}
+/** Make a player captain (k = 0) or vice-captain (k = 1). Whoever loses the captaincy takes it a little badly; that player is returned. */
+export function setCaptain(G, i, k) {
+  const c = G.C[G.P[i].c], [a, b] = captains(G, c.id); if (i === a) return null; if (k) { c.cp = [a, i]; return null; }
+  c.cp = [i, i === b ? a : b]; const old = G.P[a]; old.m = clamp(old.m - 5, 15, 100); return old;
+}
+/** 0 to 1: how much the captain steadies the team. Experience and good spirits count. */
+export function steady(G, id) { const p = G.P[captains(G, id)[0]]; return p ? clamp((age(p, G.y) - 20) / 12, 0, 1) * clamp((p.m - 30) / 45, 0, 1) : 0; }
+/** Keep the captains of every team, and replace those who have left. */
+function settleCaptains(G) {
+  for (const id in G.C) {
+    const c = G.C[id], n = captains(G, id).slice(0, 2), was = c.cp; if (!n.length || (was && was[0] === n[0] && was[1] === n[1])) continue; c.cp = n;
+    if (was && was[0] !== n[0] && mine(G, id)) news(G, `${G.P[n[0]].n} is the new captain of ${c.n}`, 'The previous captain is no longer in this team.');
+  }
+}
 export function autoPick(G, id = G.me) { const c = G.C[id], s = squad(G, id); c.xi = bestXI(s, c.tac.form); c.bn = bestBench(s, c.xi); }
 /** Drop players who can no longer play and fill the gaps. Returns the names of those replaced. */
 export function fixLineup(G, id = G.me) {
@@ -375,9 +394,9 @@ export function finalRank(G, lg, z) {
 // ---------------------------------------------------------------- playing matches
 export function side(G, id) {
   callUp(G, id); const c = G.C[id], s = squad(G, id);
-  if (mine(G, id)) { fixLineup(G, id); return { id, name: c.n, tac: c.tac, ai: false, xi: c.xi.map(i => G.P[i]).filter(Boolean), bench: c.bn.map(i => G.P[i]) }; }
+  if (mine(G, id)) { fixLineup(G, id); return { id, name: c.n, cp: captains(G, id), tac: c.tac, ai: false, xi: c.xi.map(i => G.P[i]).filter(Boolean), bench: c.bn.map(i => G.P[i]) }; }
   const t = { ...c.tac, form: bestForm(s, c.tac.form) }, by = Object.fromEntries(s.map(p => [p.i, p])), xi = bestXI(s, t.form);
-  return { id, name: c.n, tac: t, ai: true, talk: own(G, id) ? assistantTalk(G) : 0, xi: xi.map(i => by[i]).filter(Boolean), bench: bestBench(s, xi).map(i => by[i]) };
+  return { id, name: c.n, cp: captains(G, id), tac: t, ai: true, talk: own(G, id) ? assistantTalk(G) : 0, xi: xi.map(i => by[i]).filter(Boolean), bench: bestBench(s, xi).map(i => by[i]) };
 }
 export function makeMatch(G, f) {
   const S = [side(G, f.h), side(G, f.a)], gap = G.C[f.h].rep - G.C[f.a].rep;
@@ -395,14 +414,14 @@ export function commit(G, f, m) {
   if (G.cups[f.k]) { const sc = G.cups[f.k].sc ||= {}; for (const g of m.goals) { const key = g.n + '|' + (g.t ? f.a : f.h); sc[key] = (sc[key] || 0) + 1; } }
   if (my) f.g = m.goals.map(g => [g.m, g.t, g.n, g.how]);
   for (let t = 0; t < 2; t++) {
-    const id = t ? f.a : f.h, res = Math.sign(m.score[t] - m.score[1 - t]), in_ = new Set();
+    const id = t ? f.a : f.h, res = Math.sign(m.score[t] - m.score[1 - t]), in_ = new Set(), blow = res < 0 ? 2 - .8 * steady(G, id) : 2; // a good captain softens a defeat
     for (const u of m.all(t)) {
       const p = u.p; if (!G.P[p.i]) continue; if (!u.sec) continue; in_.add(p.i);
       p.f = Math.max(5, Math.round(u.f));
       if (u.inj) { p.j = own(G, id) ? injuryDays(G, u.inj) : u.inj; if (own(G, id)) news(G, `${p.n} injured`, `Expected to be out for about ${p.j} days.`, 'inj'); }
       if (!real) continue;
       p.S[0]++; p.S[1] += u.g; p.S[2] += u.a; p.S[3] += u.r; if (m.score[1 - t] === 0 && p.p === 'GK') p.S[4]++; p.S[5] += u.bc;
-      p.m = clamp(p.m + res * 2 + (u.r - 6.6) * 1.5, 15, 100);
+      p.m = clamp(p.m + res * blow + (u.r - 6.6) * 1.5, 15, 100);
       const was = p.y; p.y += u.bc;
       if (u.red === 2) { p.s = 2; if (id === G.me) news(G, `${p.n} suspended`, 'Sent off: out for two matches.', 'inj'); } // a red card for a third blue one ends with the match
       else if (Math.floor(p.y / 4) > Math.floor(was / 4)) { p.s = 1; if (id === G.me) news(G, `${p.n} suspended`, `${p.y} blue cards this season mean one match out.`, 'inj'); }
@@ -445,6 +464,7 @@ export function nextDay(G) {
   }
   if (mine && mine.build && G.d >= mine.build.d) { mine.cap += mine.build.n; news(G, 'Arena work finished', `${mine.st} now holds ${mine.cap.toLocaleString('en')} people.`, 'win'); mine.build = null; }
   if (x.getUTCDate() === 1) { const was = mine && snapshot(G); develop(G); if (mine) { report(G, was); seekers(G); } }
+  settleCaptains(G);
   if (!mine) return;
   dayScout(G);
   const m = x.getUTCMonth() + 1, dd = x.getUTCDate();

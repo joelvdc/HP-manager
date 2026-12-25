@@ -42,6 +42,14 @@ test('a direct red card brings a ban, a third blue card in a match does not', ()
   assert.equal(G.P[a.p.i].s, 0, 'third blue card'); assert.equal(G.P[b.p.i].s, 2, 'direct red card'); assert.equal(G.P[c.p.i].s, 1, 'too many blue cards over the season');
   assert.equal(G.inbox.filter(n => /suspended/.test(n.t)).length, 2);
 });
+test('captains: chosen, replaced when they leave, and kept in an old save', () => {
+  const G = W.newGame(6); W.takeJob(G, 'POR', 'Test'); assert.equal(G.C.POR.cp, undefined); const [a, b, c] = W.captains(G, 'POR'), pa = G.P[a]; day(G); assert.deepEqual(G.C.POR.cp, [a, b]); // as after loading a save without captains
+  assert.ok(W.topClubs(G).every(x => x.cp && x.cp.every(i => G.P[i].c === x.id)));
+  pa.m = 70; assert.equal(W.setCaptain(G, c, 1), null); assert.deepEqual(G.C.POR.cp, [a, c]); assert.equal(pa.m, 70);
+  assert.equal(W.setCaptain(G, c, 0), pa); assert.deepEqual(G.C.POR.cp, [c, a]); assert.equal(pa.m, 65); assert.equal(W.setCaptain(G, c, 0), null);
+  W.setCaptain(G, b, 0); assert.deepEqual(G.C.POR.cp, [b, a]); M.move(G, G.P[b], 'SLB', 100, 200, 3); assert.equal(W.captains(G, 'POR')[0], a); day(G); assert.equal(G.C.POR.cp[0], a); assert.ok(G.inbox.some(n => /new captain/.test(n.t)));
+  pa.b = G.y - 33; pa.m = 80; assert.ok(W.steady(G, 'POR') > .9); pa.b = G.y - 19; assert.equal(W.steady(G, 'POR'), 0);
+});
 test('contracts, transfers and releases keep squads and money right', () => {
   const G = W.newGame(8); W.takeJob(G, 'POR', 'Test'); const p = W.squad(G, 'OEI')[3], b = W.me(G).bal; M.move(G, p, 'POR', 5000, 200, 3); assert.equal(p.c, 'POR'); assert.equal(Math.round(W.me(G).bal), Math.round(b - 5000)); const pay = M.payoff(G, p); assert.ok(pay > 0); M.release(G, p); assert.equal(p.c, 0); assert.equal(Math.round(W.me(G).bal), Math.round(b - 5000 - pay)); assert.ok(W.freeAgents(G).includes(p));
 });
