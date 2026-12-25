@@ -352,12 +352,13 @@ function note(G, k) {
   if (f) news(G, `${compName(k)} draw`, `${f.t}: ${G.C[f.h].n} v ${G.C[f.a].n}.`, 'info');
 }
 /** League table. Also used for the Champions League. q: zone, upto: last matchday that counts. */
-export function table(G, k, q, upto = 99) {
+/** The standings of a league. `now`: scores of matches still being played, by fixture, to be counted as they stand. */
+export function table(G, k, q, upto = 99, now = null) {
   const T = {}, row = id => T[id] ||= { id, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [] };
   if (k === 'cl') { if (G.cups.cl.r === 0) G.cups.cl.in.forEach(row); } else topClubs(G, k, q).forEach(c => row(c.id));
   const fs = G.F.filter(f => f.k === k && !f.t && (!q || f.q === q) && f.r <= upto).sort((a, b) => a.d - b.d);
   for (const f of fs) {
-    const h = row(f.h), a = row(f.a); if (!f.s) continue; const [x, y] = f.s;
+    const h = row(f.h), a = row(f.a), s = f.s || (now && now.get(f)); if (!s) continue; const [x, y] = s;
     h.p++; a.p++; h.gf += x; h.ga += y; a.gf += y; a.ga += x;
     if (x > y) { h.w++; a.l++; h.pts += 3; h.form.push('W'); a.form.push('L'); } else if (y > x) { a.w++; h.l++; a.pts += 3; a.form.push('W'); h.form.push('L'); } else { h.d++; a.d++; h.pts++; a.pts++; h.form.push('D'); a.form.push('D'); }
   }

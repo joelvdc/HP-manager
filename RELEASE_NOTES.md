@@ -1,8 +1,7 @@
-See both formations while you watch a match. Your career carries on where it was.
+Follow the league table while you play. Your career carries on where it was.
 
-- **Both teams on one rink.** The Players tab now starts with your team and the opponent facing each other in their formations, with everyone's live rating and energy. A player sitting out a card leaves an empty ring.
-- **How they are playing.** Next to each team you see its formation, mentality and defence. Opponents may change these during a match, for example when they are behind near the end.
-- **When you pause,** the opponent's line-up style is shown right above your formation buttons.
+- **Live table.** During a league match, "Live scores" now has two buttons: Results and Table. The table counts every match as it stands at that minute, yours included, and arrows show how many places each club has gained or lost today. The game remembers which of the two you looked at last.
+- It is also there in the league stage of the Champions League.
 
 Results, squads and ratings are worked out as before.
 
