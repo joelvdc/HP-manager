@@ -253,7 +253,7 @@ ${why === 'half' && !live.talked ? `<section class="pan"><h3>Team talk</h3><div 
 ${rinkHtml(FORMS[tac.form].map(([k], i) => { const x = T.L.find(z => z.k === i); return { p: x && x.p, u: x, k: i === 0 && T.pull ? 'FW' : k }; }), live.sw, 'msel', tac.form, 'low')}
 <section class="pan"><div class="row"><h3 class="grow">Bench</h3><span class="sm mut">Energy, ability</span></div><p class="sm mut">Hold a player, then drag them onto the rink.</p>${T.B.slice().sort((a, b) => m.fit(b) - m.fit(a) || sortPos(a.p, b.p)).map(x => `<button class="pl ${live.sw === x.p.i ? 'sel' : ''}" data-a="msel" data-v="${x.p.i}" ${m.fit(x) ? '' : 'disabled style="opacity:.6"'}>${pos(x.p.p)}<span class="grow nm">${esc(x.p.n)} ${tags(x)}</span>${nrg(x)}${ov(on ? x.p.o * fam(x.p.p, m.slot(t, u)[0]) : x.p.o)}</button>`).join('')}</section>
 <div class="two">${sel('m.ment', MENT.map((x, i) => [i, x]), tac.ment, 'Mentality')}${sel('m.press', PRESS.map((x, i) => [i, x]), tac.press, 'Defence')}${sel('m.style', STYLE.map((x, i) => [i, x]), tac.style, 'Style of play')}${sel('m.form', Object.keys(FORMS).map(f => [f, FORMN[f]]), tac.form, 'Formation')}</div>${sel('m.rot', ROT.map((x, i) => [i, x]), tac.rot, 'Substitutions')}
-<div class="btns" style="margin:0 0 12px"><button class="btn" data-a="mpull" ${T.pull || m.canPull() ? '' : 'disabled'}>${T.pull ? 'Bring the goalkeeper back' : m.canPull() ? 'Goalkeeper off, extra skater' : 'Extra skater: last 5 minutes only'}</button>${why === 'stop' && m.half < 3 ? `<button class="btn" data-a="mtime" ${T.to ? '' : 'disabled'}>Time-out (${T.to} left)</button>` : ''}</div><button class="btn pri" data-a="mresume" style="position:sticky;bottom:-22px;margin-bottom:-22px;border-radius:0;box-shadow:0 0 0 14px var(--bg)">${why === 'half' ? 'Start second half' : 'Resume match'}</button>`;
+<div class="btns" style="margin:0 0 12px"><button class="btn" data-a="mpull" ${T.pull || m.canPull() ? '' : 'disabled'}>${T.pull ? 'Bring the goalkeeper back' : m.canPull() ? 'Goalkeeper off, extra skater' : 'Extra skater: last 5 minutes only'}</button>${why === 'stop' && m.half < 3 ? `<button class="btn" data-a="mtime" ${T.to ? '' : 'disabled'}>Time-out (${T.to} left)</button>` : ''}</div><div class="mres">${m.moved(t, live.was) ? '<button class="btn" data-a="mundo">Undo subs</button>' : ''}<button class="btn pri" data-a="mresume">${why === 'half' ? 'Start second half' : 'Resume match'}</button></div>`;
   },
 };
 
@@ -371,7 +371,7 @@ function frame(L, dt) {
   if (s.rink) L.view.draw();
 }
 /** Stop for the manager: at half-time, before extra time, or because they asked. */
-function stopMatch(why) { const L = live; L.show.hold(); L.sw = 0; L.why = why; if (why === 'half') L.talked = ''; open(() => SH.team(why), true); }
+function stopMatch(why) { const L = live; L.show.hold(); L.sw = 0; L.why = why; L.was = L.m.lineup(L.t); if (why === 'half') L.talked = ''; open(() => SH.team(why), true); }
 /** Team fouls, players short and a pulled goalkeeper, under the score. */
 function hud(m) { // m: a saved moment
   const S = t => { const T = m.T[t], s = T.short[0], n = T.fouls, nx = n < 10 ? 10 : 5 * Math.floor(n / 5 + 1), warn = nx - n === 1; return `<span class="${warn ? 'warn' : ''}">Fouls <b>${n}</b></span>${s ? `<span class="tag blue">Man short ${left(Math.max(0, s.end - m.sec))}</span>` : ''}${T.pull ? '<span class="tag warn">No goalkeeper</span>' : ''}`; };
@@ -469,6 +469,7 @@ const A = {
     render(true);
   },
   mpull() { const m = live.m, T = m.T[live.t]; m.setPull(live.t, !T.pull); live.sw = 0; render(true); },
+  mundo() { live.m.undo(live.t, live.was); live.sw = 0; render(true); toast('Everyone is back where they were'); },
   mtime() { if (live.m.timeout(live.t)) { render(true); toast('Everyone catches their breath'); } },
   mresume() { sheet = null; if (live.why !== 'stop') live.m.resume(); live.show.release(); render(); },
 };
