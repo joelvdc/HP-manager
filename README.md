@@ -70,4 +70,6 @@ Clubs and players are plain text in `data/`. See [data/README.md](data/README.md
 
 Everything starts on 1 September 2026, and results are played by the game, so they will differ from the real season.
 
+The game uses the Barlow font, copyright 2017 [The Barlow Project Authors](https://github.com/jpt/barlow), under the SIL Open Font License 1.1. The full text is in the game, under "Font licence" on the start screen.
+
 Club, player and competition names belong to their owners. The project is not connected with any club or federation, has no licence for the names and is meant for personal use.

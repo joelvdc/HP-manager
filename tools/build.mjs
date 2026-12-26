@@ -13,6 +13,8 @@ for (const [fam, pkg, ws] of [['Barlow', 'barlow', [400, 500, 600]], ['Barlow Co
     const b = readFileSync(join(root, `node_modules/@fontsource/${pkg}/files/${pkg}-${s}-${w}-normal.woff2`)).toString('base64');
     faces += `@font-face{font-family:"${fam}";font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${b}) format("woff2");unicode-range:${RANGE[s]}}`;
   }
-const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Hóquei Manager 26/27</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>${faces}${css}</style></head><body><div id="app"></div><script>${js}</script></body></html>`;
+// The font's licence asks for its text to come with every copy.
+const ofl = readFileSync(join(root, 'node_modules/@fontsource/barlow/LICENSE'), 'utf8').replace(/^.*\n/, 'Barlow and Barlow Condensed: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)\n').replace(/</g, '&lt;');
+const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Hóquei Manager 26/27</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>${faces}${css}</style></head><body><div id="app"></div><template id="ofl">${ofl}</template><script>${js}</script></body></html>`;
 for (const d of ['dist', 'android/app/src/main/assets']) { mkdirSync(join(root, d), { recursive: true }); writeFileSync(join(root, d, 'index.html'), html); }
 console.log(`index.html ${(html.length / 1024).toFixed(0)} KB`);
