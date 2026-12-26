@@ -78,7 +78,7 @@ const plRow = (p, right, act = 'player', cls = '') => `<button class="pl ${cls}"
 const S = {
   title() {
     const has = ui.saved === undefined ? (ui.saved = !!load()) : ui.saved;
-    return `<div class="title"><h1 translate="no">Hóquei<br>Manager</h1><p class="mut" style="margin-bottom:14px">Hóquei em patins, season 2026/27</p>${has ? '<button class="btn pri" data-a="cont">Continue career</button>' : ''}<button class="btn ${has ? '' : 'pri'}" data-a="new">New career</button><div style="margin-top:14px">${seg('lang', Object.entries(LANGS), getLang())}</div><p class="sm mut">Clubs, squads and fixtures from hoqueipatins.pt, birth dates partly from Wikidata. Ratings, wages and most ages are the game's own estimates. Not connected with any club or federation.</p><button class="btn" style="margin-top:14px" data-a="font">Font licence</button></div>`;
+    return `<div class="title"><h1 translate="no">Hóquei<br>Manager</h1><p class="mut" style="margin-bottom:14px">Hóquei em patins, season 2026/27</p>${has ? '<button class="btn pri" data-a="cont">Continue career</button>' : ''}<button class="btn ${has ? '' : 'pri'}" data-a="new">New career</button><div style="margin-top:14px">${seg('lang', Object.entries(LANGS), getLang())}</div><button class="btn" data-a="about">About the game</button></div>`;
   },
   pick() {
     const lg = ui.lg || 'pt', cs = W.topClubs(G, lg).filter(c => !c.par).sort((a, b) => b.rep - a.rep), id = ui.pick || 'POR';
@@ -247,7 +247,7 @@ ${mine && cr ? `<div class="btns"><button class="btn" data-a="capt" data-v="${id
   neg(oid) { const o = G.offers.find(x => x.i == oid), p = G.P[o.p]; return `<h2>Negotiate for ${esc(p.n)}</h2><p class="mut" style="margin:8px 0 12px">${esc(G.C[o.c].n)} offer ${money(o.f)}. If you ask for too much they may walk away.</p><label class="fld"><span>Your price in euros</span><input type="number" inputmode="numeric" id="ask" value="${Math.round(o.f * 1.2 / 100) * 100}"></label><button class="btn pri" data-a="doneg" data-o="${oid}">Send</button>`; },
   clubinfo(id) { const c = G.C[id], s = W.squad(G, id).slice().sort(sortPos); return `<div style="margin-bottom:10px">${bar(c, 'w big')}</div><p class="sm mut" style="margin-bottom:10px">${esc(c.st)}, ${c.cap.toLocaleString('en')} seats${c.mgr ? `. Coach: ${esc(c.mgr)}` : ''}</p><section class="pan">${s.map(p => plRow(p, `<span class="sm num mut">${money(value(p, G.y))}</span>${ovr(p)}`)).join('')}</section>`; },
   fx(id) { const f = G.F.find(x => x.i == id); return `<p class="sm mut">${W.compName(f.k)}, ${W.roundName(f)}, ${fmtDate(f.d)}</p><div style="margin:10px -14px">${scoreHd(f, f.s || ['', ''], f.s ? (f.p ? `pens ${f.p[0]}–${f.p[1]}` : 'Full-time') : 'Not played')}</div>${(f.g || []).map(g => `<div class="kv"><span>${g[0]} ${esc(g[2])}${HOW[g[3]] || ''}</span>${bar(G.C[g[1] ? f.a : f.h], '', short(g[1] ? f.a : f.h))}</div>`).join('')}<div class="btns"><button class="btn" data-a="clubinfo" data-v="${f.h}">${esc(G.C[f.h].n)} squad</button><button class="btn" data-a="clubinfo" data-v="${f.a}">${esc(G.C[f.a].n)} squad</button></div>`; },
-  font() { return `<h2>Font licence</h2><p class="mut" style="margin:8px 0 14px">The texts in this game use the free Barlow font. Its licence, in English:</p><p class="sm" translate="no" style="white-space:pre-line;overflow-wrap:anywhere">${document.getElementById('ofl').innerHTML}</p>`; },
+  about() { return `<h2>About the game</h2><p style="margin:8px 0 18px">Clubs, squads and fixtures from hoqueipatins.pt, birth dates partly from Wikidata. Ratings, wages and most ages are the game's own estimates. Not connected with any club or federation.</p><h3>Font licence</h3><p class="mut" style="margin:6px 0 14px">The texts in this game use the free Barlow font. Its licence, in English:</p><p class="sm" translate="no" style="white-space:pre-line;overflow-wrap:anywhere">${document.getElementById('ofl').innerHTML}</p>`; },
   confirm(t, b, act, v, label, extra = '') { return `<h2>${t}</h2><p class="mut" style="margin:8px 0 14px">${b}</p><button class="btn dng" data-a="${act}" data-v="${v}" ${extra}>${label}</button>`; },
   team(why) { // in-match changes
     const m = live.m, t = live.t, T = m.T[t], tac = T.tac, u = m.all(t).find(x => x.p.i === live.sw), on = u && u.k >= 0;
@@ -445,7 +445,7 @@ function talk(k) {
 
 // ---------------------------------------------------------------- actions
 const A = {
-  font() { open(() => SH.font()); },
+  about() { open(() => SH.about()); },
   none() {}, close() { sheet = null; render(true); },
   cont() { G = load(); if (!G) return toast('That save could not be read'); if (G.jobs) return go('jobs'); go(W.seasonOver(G) ? 'review' : 'home'); },
   new() { if (ui.saved && !ui.sure) { ui.sure = 1; return open(() => SH.confirm('Start again?', 'A new career replaces your saved one once you pick a club.', 'new', '', 'Start a new career')); } ui.sure = 0; app.insertAdjacentHTML('beforeend', '<div class="busy">Building squads…</div>'); setTimeout(() => { G = W.newGame((Date.now() ^ (Math.random() * 1e9)) | 0); go('pick', { lg: 'pt', pick: 'POR' }); }, 30); },

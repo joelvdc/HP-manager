@@ -1,5 +1,5 @@
-The licence of the game's font is now included. Nothing changes in the game itself, and your career carries on.
+A tidier start screen. Nothing changes in the game itself, and your career carries on.
 
-- **Font licence.** The start screen has a button that shows the licence of the free Barlow font, by The Barlow Project Authors.
+- **About the game.** The sources of the data and the font's licence are now together on their own page, behind a button on the start screen.
 
 To install, download the APK below, or add this repository to Obtainium to get updates too. Not connected with any club or federation.
