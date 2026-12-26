@@ -2,6 +2,10 @@
 
 An offline management game for Android about rink hockey (hóquei em patins, hockey patines, hockey su pista, rink hockey). Season 2026/27, with FC Porto as the suggested club.
 
+[![Moments from the trailer: a goal in 2D, tactics, the live league table](docs/trailer.webp)](docs/trailer-en.mp4)
+
+**Watch the trailer (49 seconds, with sound): [in English](docs/trailer-en.mp4) or [em português](docs/trailer-pt.mp4).** It shows the real game, but the club, player and competition names in it are invented.
+
 - Five playable divisions: Portugal (Campeonato Placard and the two zones of the II Divisão), Spain (OK Liga), Italy (Serie A1) and France (N1 Élite), with 81 clubs and their squads.
 - The real 2026/27 league fixtures and Champions League draw.
 - Play-offs for the title in best-of-three and best-of-five series in Portugal, Spain and Italy, national cups, super cups, promotion and relegation.
