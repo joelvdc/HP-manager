@@ -50,7 +50,7 @@ export class Match {
   eff(t, u, i) {
     const T = this.T[t], pos = this.slot(t, u)[0];
     let v = u.p.a[i] * fam(u.p.p, pos) * (.84 + .16 * Math.sqrt(clamp(u.f, 5, 100) / 100)) * (.88 + .12 * Math.sqrt(clamp(u.e, 0, 100) / 100)) * (.965 + u.p.m * .0005);
-    if (!this.opt.neutral && t === 0) v += 1.7;
+    if (!this.opt.neutral && t === 0) v += 2.1;
     return v + T.talk + (this.sec < T.boost ? 1.5 : 0);
   }
   keeper(t) { return this.T[t].pull ? null : this.T[t].L.find(u => u.k === 0) || null; }
@@ -214,7 +214,7 @@ export class Match {
   /** Possession lost to defender d, unless he fouls. */
   lose(d, tackle) {
     const o = this.poss, t = 1 - o; if (!d) d = this.near(t, this.bx, this.by) || this.T[t].L[0];
-    if (rnd() < (tackle ? .3 : .075) + (this.T[t].tac.press - 1) * .025) return this.foul(t, d);
+    if (rnd() < (tackle ? .39 : .108) + (this.T[t].tac.press - 1) * .03) return this.foul(t, d);
     this.x.d = d; this.x.tackle = !!tackle; d.r += tackle ? .06 : .035; const x = tackle ? this.bx : d.x, y = tackle ? this.by : d.y;
     this.give(t, d); this.bx = x; this.by = y;
     // A quick break when the others are caught up the rink
@@ -228,7 +228,7 @@ export class Match {
   }
   foul(t, d) {
     const o = 1 - t, v = this.h, T = this.T[t], prog = o ? 1 - this.bx : this.bx, cy = Math.abs(this.by - .5) * WID; d.r -= .05; T.st.fo++; Object.assign(this.x, { d, v, foul: 1 });
-    const area = prog > GOAL - .135 && prog < GOAL && cy < 4.5, r = rnd(), red = r < .005, blue = !red && r < .108;
+    const area = prog > GOAL - .135 && prog < GOAL && cy < 4.5, r = rnd(), red = r < .004, blue = !red && r < .09;
     if (red || blue) {
       this.x.card = red || d.bc >= 2 ? 'red' : 'blue';
       this.poss = o; this.h = v; const third = blue && d.bc >= 2, rd = red || third; d.bc++; d.r -= rd ? 1.4 : .5; if (blue) T.st.bl++; if (rd) T.st.re++;
@@ -237,7 +237,7 @@ export class Match {
       return this.setPiece(o, area ? 'pen' : 'dfh');
     }
     if (rnd() < .1) { d.yc++; T.st.ye++; if (d.yc === 2) { this.x.card = 'blue'; d.yc = 0; d.bc++; T.st.bl++; d.r -= .4; this.log('blue', t, `Second warning for ${this.nm(d)}: blue card, two minutes out`, { u: d.p.i }); this.poss = o; this.h = v; this.suspend(t, d, false); return this.setPiece(o, area ? 'pen' : 'dfh'); } this.log('yellow', t, `${this.nm(d)} is warned for a foul on ${this.nm(v)}`, { u: d.p.i }); }
-    if (area && rnd() < .8) { this.log('info', o, `Penalty to ${this.T[o].name}!`); return this.setPiece(o, 'pen'); }
+    if (area && rnd() < .42) { this.log('info', o, `Penalty to ${this.T[o].name}!`); return this.setPiece(o, 'pen'); }
     T.fouls++;
     if (T.fouls >= 10 && T.fouls % 5 === 0) { this.log('info', o, `Foul number ${T.fouls} by ${T.name}: direct free hit!`); return this.setPiece(o, 'dfh'); }
     if (T.fouls % 5 === 4 && T.fouls > 8) this.log('info', t, `${T.name} have ${T.fouls} team fouls. The next one costs a direct free hit`);
@@ -258,7 +258,7 @@ export class Match {
     if (how === 'empty') { xg = clamp(.85 - dist * .022, .15, .9) * (1 - press * .35); p = xg; }
     else if (spot) { xg = how === 'pen' ? .37 : .26; p = g ? this.oneOnOne(t, u, g, xg) : .9; }
     else {
-      xg = .188 * Math.exp(-dist / 5.4) * (.3 + ang * .95) * (1 - press * .4) * (free ? 1.3 : 1) * (this.brk > 0 ? 1.65 : 1) * (1 + clamp(adv, -1, 1) * (adv > 0 ? 1 : .35)) * (this.pre && this.sec - this.preT < 6 ? 1.18 : 1) * (1 + (O.tac.ment - 2) * .045) * [1, 1.05, .97, .97, 1][T.tac.style] * (1 + (T.tac.ment - 2) * .045) * (O.tac.press === 0 ? (dist > 7 ? 1.12 : .9) : 1) + .008;
+      xg = .204 * (this.opt.open || 1) * Math.exp(-dist / 5.4) * (.3 + ang * .95) * (1 - press * .4) * (free ? 1.3 : 1) * (this.brk > 0 ? 1.65 : 1) * (1 + clamp(adv, -1, 1) * (adv > 0 ? 1 : .35)) * (this.pre && this.sec - this.preT < 6 ? 1.18 : 1) * (1 + (O.tac.ment - 2) * .045) * [1, 1.05, .97, .97, 1][T.tac.style] * (1 + (T.tac.ment - 2) * .045) * (O.tac.press === 0 ? (dist > 7 ? 1.12 : .9) : 1) + .008;
       xg = clamp(xg, .01, .6); p = g ? clamp(xg * Math.exp((this.eff(t, u, SHO) - 77) * .024) * Math.exp((79 - this.eff(o, g, GKP)) * .037), .004, .8) : .9;
     }
     T.st.xg += xg;

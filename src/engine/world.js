@@ -9,9 +9,9 @@ import { initStaff, seekers, usualStaff, staffBill, recovery, trainingRisk, inju
 // q: places in the Champions League, WSE Cup and WSE Trophy.
 export const LG = {
   pt: { n: 'Campeonato Placard', c: 'Portugal', nt: 'POR', cup: 'Taça de Portugal', sup: 'Supertaça', down: 3, sub: 'pt2', po: 8, q: [4, 4, 1], mult: 1 },
-  es: { n: 'OK Liga', c: 'Spain', nt: 'ESP', cup: 'Copa del Rey', sup: 'Supercopa', down: 3, po: 8, q: [4, 5, 0], mult: .9 },
-  it: { n: 'Serie A1', c: 'Italy', nt: 'ITA', cup: 'Coppa Italia', sup: 'Supercoppa', down: 2, po: 10, q: [2, 3, 0], mult: .85 },
-  fr: { n: 'N1 Élite', c: 'France', nt: 'FRA', cup: 'Coupe de France', sup: 'Supercoupe', down: 2, po: 0, q: [1, 2, 4], mult: .6 },
+  es: { n: 'OK Liga', c: 'Spain', nt: 'ESP', cup: 'Copa del Rey', sup: 'Supercopa', down: 3, po: 8, q: [4, 5, 0], mult: .9, open: .84 },
+  it: { n: 'Serie A1', c: 'Italy', nt: 'ITA', cup: 'Coppa Italia', sup: 'Supercoppa', down: 2, po: 10, q: [2, 3, 0], mult: .85, open: 1.09 },
+  fr: { n: 'N1 Élite', c: 'France', nt: 'FRA', cup: 'Coupe de France', sup: 'Supercoupe', down: 2, po: 0, q: [1, 2, 4], mult: .6, open: 1.22 },
   pt2: { n: 'II Divisão', c: 'Portugal', nt: 'POR', down: 3, up: 1, po: 0, q: [0, 0, 0], mult: .35 },
 };
 // Not leagues, so they stay out of loops over LG: other European clubs and the under-19 teams.
@@ -402,7 +402,7 @@ export function makeMatch(G, f) {
   const S = [side(G, f.h), side(G, f.a)], gap = G.C[f.h].rep - G.C[f.a].rep;
   if (S[0].ai) S[0].tac.ment = gap > 6 ? 3 : 2;
   if (S[1].ai) S[1].tac.ment = gap > 9 ? 1 : gap < -8 ? 3 : 2;
-  return new Match(S, { neutral: !!f.n, knockout: !!f.ko, agg: aggregate(G, f) });
+  return new Match(S, { neutral: !!f.n, knockout: !!f.ko, open: LG[lgOf(f.k)]?.open, agg: aggregate(G, f) });
 }
 export const todays = G => G.F.filter(f => f.d === G.d && !f.s);
 export const myMatch = G => G.F.find(f => f.d === G.d && !f.s && mySide(G, f));
