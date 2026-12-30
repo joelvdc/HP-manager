@@ -88,16 +88,21 @@ export class Show {
       if (this.how === '2d') { const v = this.view; v.update(dt); if (v.reveal) this.reveal(); if (v.done) { this.reveal(); this.cur = null; } return; }
       for (this.wait -= dt; this.wait <= 0;) { const l = this.words.shift(); if (!l) { this.reveal(); this.cur = null; return; } this.post(l); this.wait += l.d; if (l.r) this.reveal(); } return;
     }
+    if (!this.q.length) this.pass();
     if (!this.q.length && (this.m.pause || this.m.done)) return this.m.pause || 'done';
     while (this.q.length < (this.mode === 'key' ? AHEAD : 1) && !this.m.pause && !this.m.done) { const f = touch(this.m); if (!f.length) break; this.q.push(...f); }
     if (this.q.length) this.begin();
   }
+  /** At half-time the match goes on by itself if `through` is set. Before extra time it always stops. */
+  pass() { const go = this.through && this.m.pause === 'half'; if (go) this.m.resume(); return go; }
   begin() {
     if (this.mode === 'key' && this.left <= 0) this.left = highlight(this.q) + 1;
     const f = this.cur = this.q.shift(), was = this.how; this.shown = false; this.how = this.mode === '2d' || (this.mode === 'key' && this.left > 0) ? '2d' : 'txt'; if (this.left > 0) this.left--;
-    if (this.how === '2d') { if (was !== '2d' && (this.n || this.mode === 'key')) this.view.cut(f); this.view.zoom = this.mode === 'key' ? 1.35 : 1; this.view.play(f); } else { this.voice.brief = this.mode === 'key'; this.words = this.voice.say(f); this.wait = this.words.length ? 0 : .05; this.ball = f.to; }
+    if (this.how === '2d') { if (was !== '2d' && (this.n || this.mode === 'key')) this.view.cut(f); this.aim(); this.view.play(f); } else { this.voice.brief = this.mode === 'key'; this.words = this.voice.say(f); this.wait = this.words.length ? 0 : .05; this.ball = f.to; }
     this.n++;
   }
+  /** How near the camera is: close in Highlights, and in the full match if `near` is set. */
+  aim() { if (this.rink) this.view.zoom = this.mode === 'key' || this.near ? 1.35 : 1; }
   post(l) { this.on.line(l, this.cur.after.sec); }
   /** The touch being shown has reached its outcome: the score, clock and statistics may now say so. */
   reveal() {
@@ -106,7 +111,7 @@ export class Show {
     const g = f.evs.find(e => e.k === 'goal'); if (g) this.on.goal(g);
   }
   setMode(m) {
-    if (m === this.mode) return; this.mode = m; this.left = 0;
+    if (m === this.mode) return; this.mode = m; this.left = 0; this.aim();
     if (m === 'txt' && this.cur && this.how === '2d') { this.how = 'txt'; this.words = this.shown ? [] : this.voice.say(this.cur); this.wait = 0; }
   }
   /** Bring the engine back to what has been shown, so that a change of team counts from here. A highlight under way is played out. */
@@ -122,7 +127,7 @@ export class Show {
   /** Straight to the next stop: half-time, extra time or the end. */
   skip() {
     for (const f of [...(this.cur && !this.shown ? [this.cur] : []), ...this.q]) { this.cur = f; this.shown = false; for (const e of f.evs) this.on.line({ t: e.t, txt: e.txt, k: e.k, e }, f.after.sec); this.shown = true; }
-    this.q = []; this.cur = null; this.left = 0; this.how = 'txt'; let n = this.m.ev.length; while (!this.m.done && !this.m.pause) this.m.step(); this.seen = this.m.save(); this.ball = [this.m.bx, this.m.by];
+    this.q = []; this.cur = null; this.left = 0; this.how = 'txt'; let n = this.m.ev.length; while (!this.m.done && (!this.m.pause || this.pass())) this.m.step(); this.seen = this.m.save(); this.ball = [this.m.bx, this.m.by];
     for (; n < this.m.ev.length; n++) { const e = this.m.ev[n]; this.on.line({ t: e.t, txt: e.txt, k: e.k, e }, this.m.sec); }
   }
 }

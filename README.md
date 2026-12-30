@@ -14,6 +14,7 @@ An offline management game for Android about rink hockey (hóquei em patins, hoc
 - Watch a match in full 2D, as highlights with commentary in between, or as commentary alone. Scorers, cards and injuries stay on screen. Live scores, tactics changes and team talks.
 - Choose a captain and a vice-captain for each team.
 - Every player has a shirt number, the real one where it is known. Change the numbers before the season starts, or swap two players' numbers.
+- Settings for the match view, a speed for each part of a match, half-time, the 2D rink, the text size and more. They belong to the phone, not to a career.
 - Drag players to swap them on the tactics rink, also during a match.
 - B teams and an under-19 side. Run them yourself or leave them to an assistant.
 - Transfers, contracts, scouting, staff, training, academy, arena, ticket prices, finances and a board that can sack you.
@@ -63,6 +64,7 @@ Clubs and players are plain text in `data/`. See [data/README.md](data/README.md
 | `src/ui/story.js` | Picks the highlights and writes the commentary |
 | `src/ui/i18n.js` | Translates every text as it is shown; the engine and the saves stay in English |
 | `src/ui/store.js` | The three saved careers and their backup files |
+| `src/ui/settings.js` | All settings with their choices; none can change a result |
 | `src/ui/pt.js` | The Portuguese texts and commentary |
 | `src/ui/` | Screens |
 | `android/` | Android app that hosts the game page |

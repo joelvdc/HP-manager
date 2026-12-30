@@ -9,7 +9,8 @@ import { wageFor, ATTR, POS, POSNAME, COUNTRY, age, value, ovrAt, fam, GKP, SET 
 import { MatchView, ink, kits, contrast, turned } from './matchview.js';
 import { Show } from './story.js';
 import { save, load, glance, wipe, backup, pick, outcome, waiting, picked, parse, SLOTS, pref } from './store.js';
-import { tr, setLang, getLang, watch, missing, LANGS } from './i18n.js';
+import { SETTINGS, opt, speedOf } from './settings.js';
+import { tr, setLang, getLang, watch, missing } from './i18n.js';
 
 let G = null, scr = 'title', ui = {}, sheet = null, toastT = 0, live = null, slot = 1, cards = null; // cards: what is in the slots, until something changes there
 const app = document.getElementById('app');
@@ -62,12 +63,12 @@ function tableHtml(k, small, q) {
 }
 const barCss = c => `--a:${c.col[0]};--b:${contrast(c.col[0], c.col[1]) > 4 ? c.col[1] : ink(c.col[0])};--e:${c.col[1]}`;
 function fxRow(f, showComp) {
-  return `<button class="pl" data-a="fx" data-v="${f.i}"><span class="grow"><span class="sm mut">${fmtDay(f.d)}${showComp ? `, ${W.compName(f.k)}` : f.gm ? `, game ${f.gm}` : f.L ? `, leg ${f.L}` : ''}</span><span class="row" style="gap:6px;margin-top:3px"><span class="grow r">${bar(G.C[f.h])}</span><b class="num c" style="min-width:46px;font:700 19px var(--disp)">${f.s ? `${f.s[0]}–${f.s[1]}` : 'v'}</b><span class="grow">${bar(G.C[f.a])}</span></span>${f.p ? `<span class="sm mut c" style="display:block">${f.p[0]}–${f.p[1]} on penalties</span>` : ''}</span></button>`;
+  return `<button class="pl" data-a="fx" data-v="${f.i}"><span class="grow"><span class="sm mut">${fmtDay(f.d)}${showComp ? `, ${W.compName(f.k)}` : f.gm ? `, game ${f.gm}` : f.L ? `, leg ${f.L}` : ''}</span><span class="row" style="gap:6px;margin-top:3px"><span class="grow r">${bar(G.C[f.h])}</span><b class="num c" style="min-width:46px;font:700 calc(19px*var(--t)) var(--disp)">${f.s ? `${f.s[0]}–${f.s[1]}` : 'v'}</b><span class="grow">${bar(G.C[f.a])}</span></span>${f.p ? `<span class="sm mut c" style="display:block">${f.p[0]}–${f.p[1]} on penalties</span>` : ''}</span></button>`;
 }
 /** One match of a team's own fixture list; the score has that team first. */
 function calRow(f, id, next) {
   const hm = f.h === id, a = hm ? 0 : 1, d = fmtDay(f.d), w = f.s && (Math.sign(f.s[a] - f.s[1 - a]) || (f.p ? Math.sign(f.p[a] - f.p[1 - a]) : 0)), x = w > 0 ? 'W' : w < 0 ? 'L' : 'D';
-  return `<button class="pl${next ? ' nxt' : ''}" data-a="fx" data-v="${f.i}"><span class="num sm" style="width:46px;flex:none"><b style="display:block">${d.slice(4)}</b><span class="mut">${d.slice(0, 3)}</span></span><span class="grow">${bar(G.C[hm ? f.a : f.h])}<span class="sm mut" style="display:block;margin-top:3px">${W.compName(f.k)}, ${f.n ? 'neutral rink' : hm ? 'home' : 'away'}</span></span>${f.s ? `<b class="num" style="font:700 19px var(--disp)">${f.s[a]}–${f.s[1 - a]}</b><span class="frm"><i class="${x}">${x}</i></span>` : next ? '<span class="tag warn">Next</span>' : ''}</button>`;
+  return `<button class="pl${next ? ' nxt' : ''}" data-a="fx" data-v="${f.i}"><span class="num sm" style="width:46px;flex:none"><b style="display:block">${d.slice(4)}</b><span class="mut">${d.slice(0, 3)}</span></span><span class="grow">${bar(G.C[hm ? f.a : f.h])}<span class="sm mut" style="display:block;margin-top:3px">${W.compName(f.k)}, ${f.n ? 'neutral rink' : hm ? 'home' : 'away'}</span></span>${f.s ? `<b class="num" style="font:700 calc(19px*var(--t)) var(--disp)">${f.s[a]}–${f.s[1 - a]}</b><span class="frm"><i class="${x}">${x}</i></span>` : next ? '<span class="tag warn">Next</span>' : ''}</button>`;
 }
 const matchesOf = id => G.F.filter(f => f.h === id || f.a === id).sort((a, b) => a.d - b.d);
 const CAP = ['Captain', 'Vice-captain'], armb = (k = 0) => `<i class="cap" role="img" aria-label="${CAP[k]}">${k ? 'VC' : 'C'}</i>`;
@@ -85,7 +86,7 @@ const S = {
     const card = (c, n) => (!c ? `<div class="sv no"><button class="btn" data-a="new" data-v="${n}">New career</button><button class="btn" data-a="restore" data-v="${n}">Open a backup</button></div>`
       : c.bad ? `<div class="sv"><p class="grow sm">${c.bad === 2 ? 'This career needs a newer version of the game.' : 'This career cannot be read. The file is damaged.'}</p><button class="btn dng" data-a="wipe" data-v="${n}">Delete</button></div>`
         : `<div class="sv${n === last ? ' on' : ''}"><button class="go" data-a="cont" data-v="${n}"><span class="grow">${whose(c)}</span><b>Continue</b></button><button class="mo" data-a="slot" data-v="${n}" aria-label="Back up or delete">⋯</button></div>`);
-    return `<div class="title"><h1 translate="no">Hóquei <br>Manager</h1><p>Hóquei em patins, season 2026/27</p>${cards.map((c, i) => card(c, i + 1)).join('')}<div style="margin-top:12px">${seg('lang', Object.entries(LANGS), getLang())}</div><button class="btn" data-a="about">About the game</button></div>`;
+    return `<div class="title"><h1 translate="no">Hóquei <br>Manager</h1><p>Hóquei em patins, season 2026/27</p>${cards.map((c, i) => card(c, i + 1)).join('')}<button class="btn" style="margin-top:14px" data-a="settings">Settings</button></div>`;
   },
   pick() {
     const lg = ui.lg || 'pt', cs = W.topClubs(G, lg).filter(c => !c.par).sort((a, b) => b.rep - a.rep), id = ui.pick || 'POR';
@@ -158,7 +159,7 @@ ${seg('lg', LGS.map(k => [k, k === 'pt2' ? 'Portugal 2' : W.LG[k].c]), lg)}<div 
 <section class="pan"><h3>Academy</h3><div class="kv"><span>Level</span><b>${c.yl} of 8</b></div><p class="sm mut" style="margin-bottom:8px">Better academies bring stronger youngsters every July.</p><button class="btn" data-a="youth" ${c.yl >= 8 || c.bal < M.youthCost(c) ? 'disabled' : ''}>${c.yl >= 8 ? 'Fully developed' : `Upgrade for ${money(M.youthCost(c))}`}</button></section>
 <section class="pan"><h3>Bank</h3>${c.loan ? `<p>Outstanding loan <b>${money(c.loan)}</b>. It is repaid weekly over two years.</p>` : `<p class="sm mut" style="margin-bottom:8px">Borrow now and repay weekly over two years, with interest.</p><button class="btn" data-a="loan">Borrow ${money(M.maxLoan(c))}</button>`}</section>
 <section class="pan"><h3>${esc(G.mgr)}</h3><div class="kv"><span>Won, drawn, lost</span><b>${G.rec.join(' / ')}</b></div>${G.hist.slice().reverse().map(h => `<div class="kv"><span>${h[0]}/${(h[0] + 1) % 100} ${esc(G.C[h[1]].n)}</span><b>Finished ${nth(h[2])}, ${h[3]} pts${h[4].length ? `<br><span class="warn">${h[4].map(W.compName).join(', ')}</span>` : ''}</b></div>`).join('')}</section>
-<section class="pan"><h3>Language</h3>${seg('lang', Object.entries(LANGS), getLang())}</section><div class="btns"><button class="btn" data-a="save">Save</button><button class="btn dng" data-a="quit">Save and quit</button></div>`, 'club');
+<button class="btn" data-a="settings">Settings</button><div class="btns"><button class="btn" data-a="save">Save</button><button class="btn dng" data-a="quit">Save and quit</button></div>`, 'club');
   },
   staff() {
     return shell(`<h2 style="margin-bottom:6px">Staff</h2><p class="sm mut" style="margin-bottom:12px">Skill runs from 1 to 20. A person with 10 does a normal job. New people look for work every month. Staff cost ${money(Z.staffBill(G))} a week.</p>${Object.keys(Z.ROLES).map(k => { const x = G.staff[k]; return `<section class="pan"><h3>${Z.ROLES[k]}</h3><div class="row"><b class="grow">${x ? esc(x.n) : 'Nobody in the job'}</b>${x ? `<span class="sm mut num">${money(x.w)}/wk</span><span class="ov ${skCls(x.r)}">${x.r}</span>` : ''}</div><p class="sm mut" style="margin:4px 0 10px">${Z.effect(G, k)}</p><div class="btns" style="margin-top:0"><button class="btn" data-a="cands" data-v="${k}">${x ? 'Find a replacement' : 'Hire someone'}</button>${x ? `<button class="btn dng" data-a="sack" data-v="${k}">Dismiss</button>` : ''}</div></section>`; }).join('')}`, 'club');
@@ -203,7 +204,7 @@ ${(ui.fw || 'sum') === 'sum' ? `<section class="pan">${m.goals.map(g => `<div cl
     return `<header class="hd"><h1>You have left the club</h1></header><main><p style="margin-bottom:14px">${ui.why === 'down' ? 'Relegation cost you your job.' : 'The board lost patience with results and finances.'} These clubs want to talk to you.</p><div class="cg">${G.jobs.map(id => `<button data-a="job" data-v="${id}">${bar(G.C[id], 'w')}${ov(G.C[id].rep)}<span class="sm mut" style="width:90px">${W.LG[G.C[id].lg].n}</span></button>`).join('')}</div></main>`;
   },
   match() {
-    return `<div id="mhd"></div><div class="cv" id="cvw"><canvas id="cv" aria-label="2D view of the match"></canvas><div class="bd" id="bd" aria-live="polite"><p></p><div class="zn"><i></i></div></div><div class="gl" id="gl"></div></div><div class="who num" id="who"></div><div style="padding:8px 14px 0">${seg('vw', [['2d', 'Full 2D'], ['key', 'Highlights'], ['txt', 'Commentary']], live.show.mode)}${seg('mt', [['com', 'Report'], ['pl', 'Players'], ['st', 'Stats'], ['ls', 'Live scores']], live.tab)}</div><main id="mb" style="padding-top:0"></main><div class="mft"><button class="btn" data-a="mpause">Pause, change team</button>${seg('spd', [[1, '1×'], [2, '2×'], [4, '4×']], live.spd)}<button class="btn" data-a="mskip">Skip</button></div>`;
+    return `<div id="mhd"></div><div class="cv" id="cvw"><canvas id="cv" aria-label="2D view of the match"></canvas><div class="bd" id="bd" aria-live="polite"><p></p><div class="zn"><i></i></div></div><div class="gl" id="gl"></div></div><div class="who num" id="who"></div><div style="padding:8px 14px 0">${seg('vw', [['2d', 'Full 2D'], ['key', 'Highlights'], ['txt', 'Commentary']], live.show.mode)}${seg('mt', [['com', 'Report'], ['pl', 'Players'], ['st', 'Stats'], ['ls', 'Live scores']], live.tab)}</div><main id="mb" style="padding-top:0"></main><div class="mft"><button class="btn" data-a="mpause">Pause, change team</button>${seg('spd', [[1, '1×'], [2, '2×'], [4, '4×']], speed(live))}<button class="btn" data-a="mskip">Skip</button></div>`;
   },
 };
 const skCls = r => (r >= 16 ? 'o5' : r >= 13 ? 'o4' : r >= 10 ? 'o3' : r >= 7 ? 'o2' : 'o1');
@@ -225,7 +226,7 @@ const serTxt = f => { const s = W.seriesScore(G, f); return s ? `<br/>Best of ${
 /** Matches won in every series of a play-off round. */
 function seriesHtml(fs) {
   const S = {}; for (const f of fs) { const s = S[f.sr] ||= { a: f.gm % 2 ? f.h : f.a, b: f.gm % 2 ? f.a : f.h, w: [0, 0] }; if (f.s) s.w[W.winner(G, f) === s.a ? 0 : 1]++; }
-  return `<section class="pan"><h3>Matches won</h3>${Object.values(S).map(s => `<div class="row" style="gap:6px;padding:5px 0"><span class="grow r">${bar(G.C[s.a])}</span><b class="num c" style="min-width:46px;font:700 19px var(--disp)">${s.w[0]}–${s.w[1]}</b><span class="grow">${bar(G.C[s.b])}</span></div>`).join('')}</section>`;
+  return `<section class="pan"><h3>Matches won</h3>${Object.values(S).map(s => `<div class="row" style="gap:6px;padding:5px 0"><span class="grow r">${bar(G.C[s.a])}</span><b class="num c" style="min-width:46px;font:700 calc(19px*var(--t)) var(--disp)">${s.w[0]}–${s.w[1]}</b><span class="grow">${bar(G.C[s.b])}</span></div>`).join('')}</section>`;
 }
 const last = n => { const p = n.split(' '); return p.length > 2 && /^(di|de|da|do|dos|van)$/i.test(p[p.length - 2]) ? p.slice(-2).join(' ') : p[p.length - 1]; };
 /** The rink with a shirt for each place. ps: [{p: player, k: position, u: unit in a match}] in the order of the formation. */
@@ -262,6 +263,10 @@ ${mine && cr ? `<div class="btns"><button class="btn" data-a="capt" data-v="${id
   neg(oid) { const o = G.offers.find(x => x.i == oid), p = G.P[o.p]; return `<h2>Negotiate for ${esc(p.n)}</h2><p class="mut" style="margin:8px 0 12px">${esc(G.C[o.c].n)} offer ${money(o.f)}. If you ask for too much they may walk away.</p><label class="fld"><span>Your price in euros</span><input type="number" inputmode="numeric" id="ask" value="${Math.round(o.f * 1.2 / 100) * 100}"></label><button class="btn pri" data-a="doneg" data-o="${oid}">Send</button>`; },
   clubinfo(id) { const c = G.C[id], s = W.squad(G, id).slice().sort(sortPos); return `<div style="margin-bottom:10px">${bar(c, 'w big')}</div><p class="sm mut" style="margin-bottom:10px">${esc(c.st)}, ${c.cap.toLocaleString('en')} seats${c.mgr ? `. Coach: ${esc(c.mgr)}` : ''}</p><section class="pan">${s.map(p => plRow(p, `<span class="sm num mut">${money(value(p, G.y))}</span>${ovr(p)}`)).join('')}</section>`; },
   fx(id) { const f = G.F.find(x => x.i == id); return `<p class="sm mut">${W.compName(f.k)}, ${W.roundName(f)}, ${fmtDate(f.d)}</p><div style="margin:10px -14px">${scoreHd(f, f.s || ['', ''], f.s ? (f.p ? `pens ${f.p[0]}–${f.p[1]}` : 'Full-time') : 'Not played')}</div>${(f.g || []).map(g => `<div class="kv"><span>${g[0]} ${esc(g[2])}${HOW[g[3]] || ''}</span>${bar(G.C[g[1] ? f.a : f.h], '', short(g[1] ? f.a : f.h))}</div>`).join('')}<div class="btns"><button class="btn" data-a="clubinfo" data-v="${f.h}">${esc(G.C[f.h].n)} squad</button><button class="btn" data-a="clubinfo" data-v="${f.a}">${esc(G.C[f.a].n)} squad</button></div>`; },
+  settings() {
+    const row = ([k, t, c]) => `<div class="op"><p>${t}</p>${seg('o.' + k, c, opt(k))}</div>${k === 'vw' ? '<p class="sm mut op">Each part of a match has its own speed. In Highlights, the text between the clips has the commentary speed.</p>' : ''}`;
+    return `<h2>Settings</h2><p class="sm mut" style="margin:6px 0 12px">They count for all careers on this phone.</p>${SETTINGS.map(([t, l]) => `<section class="pan"><h3>${t}</h3>${l.map(row).join('')}</section>`).join('')}${G && G.me && !live ? `<section class="pan"><h3>Career</h3><div class="btns" style="margin-top:0"><button class="btn" data-a="save">Save now</button><button class="btn" data-a="backup" data-v="${slot}">Back up to a file</button></div></section>` : ''}<button class="btn" data-a="about">About the game</button>`;
+  },
   about() { return `<h2>About the game</h2><p style="margin:8px 0 18px">Clubs, squads and fixtures from hoqueipatins.pt, birth dates partly from Wikidata. Ratings, wages and most ages are the game's own estimates. Not connected with any club or federation.</p><h3>Font licence</h3><p class="mut" style="margin:6px 0 14px">The texts in this game use the free Barlow font. Its licence, in English:</p><p class="sm" translate="no" style="white-space:pre-line;overflow-wrap:anywhere">${document.getElementById('ofl').innerHTML}</p>`; },
   confirm(t, b, act, v, label, extra = '') { return `<h2>${t}</h2><p class="mut" style="margin:8px 0 14px">${b}</p><button class="btn dng" data-a="${act}" data-v="${v}" ${extra}>${label}</button>`; },
   team(why) { // in-match changes
@@ -274,7 +279,7 @@ ${why === 'half' && !live.talked ? `<section class="pan"><h3>Team talk</h3><div 
 ${rinkHtml(FORMS[tac.form].map(([k], i) => { const x = T.L.find(z => z.k === i); return { p: x && x.p, u: x, k: i === 0 && T.pull ? 'FW' : k }; }), live.sw, 'msel', tac.form, 'low', m.captain(t))}
 <section class="pan"><div class="row"><h3 class="grow">Bench</h3><span class="sm mut">Energy, ability</span></div><p class="sm mut">Hold a player, then drag them onto the rink.</p>${T.B.slice().sort((a, b) => m.fit(b) - m.fit(a) || sortPos(a.p, b.p)).map(x => `<button class="pl ${live.sw === x.p.i ? 'sel' : ''}" data-a="msel" data-v="${x.p.i}" ${m.fit(x) ? '' : 'disabled style="opacity:.6"'}>${pos(x.p.p)}${nr(T.nos[x.p.i])}<span class="grow nm">${esc(x.p.n)} ${x.p.i === m.captain(t) ? armb() : ''} ${tags(x)}</span>${nrg(x)}${ov(on ? x.p.o * fam(x.p.p, m.slot(t, u)[0]) : x.p.o)}</button>`).join('')}</section>
 <div class="two">${sel('m.ment', MENT.map((x, i) => [i, x]), tac.ment, 'Mentality')}${sel('m.press', PRESS.map((x, i) => [i, x]), tac.press, 'Defence')}${sel('m.style', STYLE.map((x, i) => [i, x]), tac.style, 'Style of play')}${sel('m.rot', ROT.map((x, i) => [i, x]), tac.rot, 'Substitutions')}</div>
-<div class="btns" style="margin:0 0 12px"><button class="btn" data-a="mpull" ${T.pull || m.canPull() ? '' : 'disabled'}>${T.pull ? 'Bring the goalkeeper back' : m.canPull() ? 'Goalkeeper off, extra skater' : 'Extra skater: last 5 minutes only'}</button>${why === 'stop' && m.half < 3 ? `<button class="btn" data-a="mtime" ${T.to ? '' : 'disabled'}>Time-out (${T.to} left)</button>` : ''}</div><div class="mres">${m.moved(t, live.was) ? '<button class="btn" data-a="mundo">Undo subs</button>' : ''}<button class="btn pri" data-a="mresume">${why === 'half' ? 'Start second half' : 'Resume match'}</button></div>`;
+<div class="btns" style="margin:0 0 12px"><button class="btn" data-a="mpull" ${T.pull || m.canPull() ? '' : 'disabled'}>${T.pull ? 'Bring the goalkeeper back' : m.canPull() ? 'Goalkeeper off, extra skater' : 'Extra skater: last 5 minutes only'}</button>${why === 'stop' && m.half < 3 ? `<button class="btn" data-a="mtime" ${T.to ? '' : 'disabled'}>Time-out (${T.to} left)</button>` : ''}</div><button class="btn" style="margin:0 0 12px" data-a="settings">Settings</button><div class="mres">${m.moved(t, live.was) ? '<button class="btn" data-a="mundo">Undo subs</button>' : ''}<button class="btn pri" data-a="mresume">${why === 'half' ? 'Start second half' : 'Resume match'}</button></div>`;
   },
 };
 
@@ -323,7 +328,7 @@ function theme() { const c = G && (scr === 'pick' ? G.C[ui.pick || 'POR'] : G.me
 let lit = false;
 const awake = on => { if (on !== lit) { lit = on; if (window.AndroidScreen) AndroidScreen.awake(on); } };
 function render(keep) {
-  awake(scr === 'match' && !sheet);
+  awake(scr === 'match' && !sheet && opt('lit') === 'on');
   const say = keep && $('.toast'); // a message stays when the same screen is drawn again
   const mn = $('main'), y = keep && mn ? mn.scrollTop : 0, shY = keep && $('.sheet') ? $('.sheet').scrollTop : 0; theme();
   app.innerHTML = S[scr]() + (sheet ? `<div class="ov2" data-a="${sheet.lock ? '' : 'close'}"><div class="sheet" role="dialog" aria-modal="true" data-a="none">${sheet.h()}${sheet.lock ? '' : '<button class="btn" data-a="close" style="margin-top:10px">Close</button>'}</div></div>` : '');
@@ -333,6 +338,13 @@ function render(keep) {
 }
 const go = (s, x) => { scr = s; sheet = null; if (x) Object.assign(ui, x); render(); };
 const open = (h, lock) => { sheet = { h, lock }; render(true); };
+/** Opens a page on top of the one that is open; closing it leads back there. */
+const over = h => { const b = sheet, y = b ? $('.sheet').scrollTop : 0; open(h); if (b) { b.y = y; sheet.back = b; $('.sheet').scrollTop = 0; } };
+/** Puts the settings to work, also in the match under way. */
+function apply() {
+  document.documentElement.classList.toggle('big', opt('tx') === 'l');
+  if (live) { live.sp = null; live.view.names = opt('nm'); live.view.big = opt('ns') === 'l'; live.show.near = opt('cam') === 'ball'; live.show.through = opt('ht') === 'go'; live.show.aim(); }
+}
 function toast(t) { clearTimeout(toastT); const o = $('.toast'); if (o) o.remove(); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; app.append(d); toastT = setTimeout(() => d.remove(), 2600); }
 function busy(t) { let b = $('.busy'); if (!t) { if (b) b.remove(); return; } if (!b) { b = document.createElement('div'); b.className = 'busy'; app.append(b); } b.textContent = t; }
 const doSave = () => { const ok = save(G, slot); cards = null; pref('slot', slot); if (!ok) setTimeout(() => toast('Could not save: storage is full')); return ok; }; // the message waits for the next screen to be drawn
@@ -369,12 +381,13 @@ async function startMatch(quick) {
   const f = W.myMatch(G); if (!f || working) return; working = true; busy('Teams are coming out…'); await tick();
   const res = await simDay(f), m = W.makeMatch(G, f); working = false;
   if (quick) { m.T.forEach(T => { if (T.tac.rot === 3) T.ai = true; }); m.run(); return endMatch(f, m, res); }
-  const old = pref('spd'), L = live = { f, m, res, t: f.a === W.mySide(G, f) ? 1 : 0, spd: ['1', '2', '4'].includes(old) ? old : '2', tab: 'com', sw: 0, talked: '', log: [] };
+  const L = live = { f, m, res, t: f.a === W.mySide(G, f) ? 1 : 0, sp: null, tab: 'com', sw: 0, talked: '', log: [] };
   L.view = new MatchView(m, kits(G.C[f.h], G.C[f.a]));
-  L.show = new Show(m, pref('vw') || (['1', '2', '4'].includes(old) ? '2d' : 'key'), L.view, {
+  L.show = new Show(m, opt('vw'), L.view, {
     line(l, sec) { L.log.push({ ...l, m: l.e ? l.e.m : `${Math.floor(sec / 60) + 1}'` }); L.dirty = 1; },
-    goal(e) { const o = $('#gl'); if (!o) return; o.innerHTML = `Goal!<small>${esc(e.g.n)} ${e.g.m}${HOW[e.g.how] || ''}</small>`; o.style.setProperty('--a', G.C[e.t ? f.a : f.h].col[0]); o.classList.add('on'); clearTimeout(L.gt); L.gt = setTimeout(() => o.classList.remove('on'), 3000 / +L.spd + 500); },
+    goal(e) { const o = $('#gl'); if (!o) return; o.innerHTML = `Goal!<small>${esc(e.g.n)} ${e.g.m}${HOW[e.g.how] || ''}</small>`; o.style.setProperty('--a', G.C[e.t ? f.a : f.h].col[0]); o.classList.add('on'); clearTimeout(L.gt); L.gt = setTimeout(() => o.classList.remove('on'), 3000 / speed(L) + 500); },
   });
+  apply();
   L.log.push({ m: "1'", k: 'info', t: -1, txt: `The match begins at ${f.n ? 'a neutral arena' : G.C[f.h].st}` }); go('match');
 }
 function endMatch(f, m, res) {
@@ -387,9 +400,11 @@ function mountMatch() {
 const evMin = s => { const [a, b] = s.replace("'", '').split('+'); return +a + (b ? +b / 100 : 0); };
 const own = l => l.k === 'say' || l.k === 'tense'; // the commentator's lines are written in the language itself
 const PACE = { '2d': 1.5, key: 1, txt: 1 };
+/** The speed of what is on now. The three are read once, and again after a change of the settings. */
+const speed = L => { L.sp ||= { spt: +opt('spt'), spk: +opt('spk'), spf: +opt('spf') }; return L.sp[speedOf(L.show)]; };
 function frame(L, dt) {
   const s = L.show; if (!sheet && !document.hidden) {
-    const stop = s.tick(dt * L.spd * PACE[s.mode]); paint();
+    const stop = s.tick(dt * speed(L) * PACE[s.mode]); paint();
     if (stop === 'done') { cancelAnimationFrame(L.raf); clearTimeout(L.gt); return endMatch(L.f, L.m, L.res); }
     if (stop) return stopMatch(stop);
   }
@@ -443,6 +458,7 @@ function playersHtml(m, L) {
 }
 function paint() {
   const L = live; if (!L || !$('#mhd')) return; const s = L.show, m = s.seen, hd = scoreHd(L.f, m.score, `${m.half > 2 ? 'ET ' : ''}${m.clock}`) + hud(m); if (hd !== L.hd) $('#mhd').innerHTML = L.hd = hd;
+  const now = String(speed(L)); for (const b of $('.mft .seg').children) { const on = b.dataset.v === now; if (b.classList.contains('on') !== on) { b.classList.toggle('on', on); b.setAttribute('aria-selected', on); } } // the lit button follows from text to clip and back
   const w = $('#cvw'), txt = !s.rink, col = t => (t >= 0 ? G.C[t ? L.f.a : L.f.h].col[0] : 'transparent'); w.classList.toggle('txt', txt); if (w.classList.contains('only') !== (s.mode === 'txt')) { w.classList.toggle('only', s.mode === 'txt'); L.view.bg = null; }
   if (txt) { const l = L.log[L.log.length - 1], bd = $('#bd'); if (l && l !== L.bd) { L.bd = l; bd.className = 'bd ' + l.k; bd.style.setProperty('--a', col(l.t)); const q = bd.firstChild; q.setAttribute('translate', own(l) ? 'no' : 'yes'); q.textContent = l.txt; q.style.animation = 'none'; void q.offsetWidth; q.style.animation = ''; } $('.zn i').style.left = `${(turned(m.half) ? 1 - s.ball[0] : s.ball[0]) * 100}%`; }
   if (!L.who || L.whoN !== L.log.length) { L.whoN = L.log.length; const h = whoHtml(L); if (h !== L.who) $('#who').innerHTML = L.who = h; }
@@ -450,7 +466,7 @@ function paint() {
   if (L.tab === 'com') { if (L.dirty || L.n !== s.mode) { L.dirty = 0; L.n = s.mode; b.innerHTML = L.log.filter(e => s.mode !== '2d' || e.e || e.t < 0).slice(-60).reverse().map(e => `<div class="ev ${e.k}"><b>${e.m}</b><i style="background:${col(e.t)}"></i><span${own(e) ? ' translate="no"' : ''}>${esc(e.txt)}${e.k === 'goal' ? ` (${e.e.s[0]}–${e.e.s[1]})` : ''}</span></div>`).join(''); } }
   else if (L.tab === 'pl') { const n = `pl${Math.floor(m.sec / 5)}.${L.log.length}.${m.T.map(T => T.units.map(([, u]) => u.p.i + ':' + u.k) + planHtml(T)).join()}`; if (L.n !== n) { L.n = n; b.innerHTML = playersHtml(m, L); } }
   else { const mi = Math.floor(m.sec / 60); const lge = W.LG[L.f.k] || (L.f.k === 'cl' && !L.f.t), tb = lge && L.tab === 'ls' && pref('lt') === 'tb', n = `${mi}${L.tab}${tb}${m.score}`; if (L.n === n) return; L.n = n;
-    b.innerHTML = L.tab === 'st' ? statsHtml(m, L.f) : (lge ? seg('lt', [['rs', 'Results'], ['tb', 'Table']], tb ? 'tb' : 'rs') : '') + (tb ? liveTable(m, L, mi) : L.res.filter(x => x.f.k === L.f.k).map(({ f, m: o }) => { const s = scoreAt(o, mi), l = s[2], by = t => (l && l.t === t ? `<span class="sm mut" style="display:block">${l.m} ${esc(l.n)}</span>` : ''); return `<div class="pl" style="align-items:flex-start"><span class="grow r">${bar(G.C[f.h])}${by(0)}</span><b class="num c" style="min-width:44px;font:700 19px var(--disp)">${s[0]}–${s[1]}</b><span class="grow">${bar(G.C[f.a])}${by(1)}</span></div>`; }).join('') || '<p class="mut">No other matches in this competition today.</p>'); }
+    b.innerHTML = L.tab === 'st' ? statsHtml(m, L.f) : (lge ? seg('lt', [['rs', 'Results'], ['tb', 'Table']], tb ? 'tb' : 'rs') : '') + (tb ? liveTable(m, L, mi) : L.res.filter(x => x.f.k === L.f.k).map(({ f, m: o }) => { const s = scoreAt(o, mi), l = s[2], by = t => (l && l.t === t ? `<span class="sm mut" style="display:block">${l.m} ${esc(l.n)}</span>` : ''); return `<div class="pl" style="align-items:flex-start"><span class="grow r">${bar(G.C[f.h])}${by(0)}</span><b class="num c" style="min-width:44px;font:700 calc(19px*var(--t)) var(--disp)">${s[0]}–${s[1]}</b><span class="grow">${bar(G.C[f.a])}${by(1)}</span></div>`; }).join('') || '<p class="mut">No other matches in this competition today.</p>'); }
 }
 function talk(k) {
   const m = live.m, T = m.T[live.t], d = m.score[live.t] - m.score[1 - live.t], good = k === 0 ? d > 0 : k === 1 ? d <= 0 : d < 0 || (d === 0 && G.C[live.t ? live.f.h : live.f.a].rep < G.C[live.t ? live.f.a : live.f.h].rep);
@@ -472,12 +488,12 @@ window.onBackup = () => {
   const r = R.s; R.s = o.R; const ok = save(g, n); R.s = r; cards = null; sheet = null; render(); toast(ok ? 'Backup opened. Tap Continue to play.' : 'Could not save: storage is full');
 };
 const A = {
-  about() { open(() => SH.about()); },
-  none() {}, close() { sheet = null; render(true); },
+  about() { over(() => SH.about()); }, settings() { over(() => SH.settings()); },
+  none() {}, close() { const b = sheet && sheet.back; sheet = b || null; render(true); if (b) $('.sheet').scrollTop = b.y; },
   cont(v) { const g = load(+v); if (!g) { cards[v - 1] = { bad: 1 }; render(); return toast('That save could not be read'); } play(W.migrate(g), +v); pref('slot', v); if (G.jobs) return go('jobs'); go(W.seasonOver(G) ? 'review' : 'home'); },
   new(v) { working = true; app.insertAdjacentHTML('beforeend', '<div class="busy">Building squads…</div>'); setTimeout(() => { working = false; play(W.newGame((Date.now() ^ (Math.random() * 1e9)) | 0), +v); go('pick', { lg: 'pt', pick: 'POR' }); }, 30); },
   slot(v) { const c = cards[v - 1]; open(() => `<div class="car">${whose(c)}</div><p class="sm mut" style="margin:10px 0 12px">A backup is a file with the whole career. Keep it somewhere safe, or open it on another phone.</p><button class="btn pri" data-a="backup" data-v="${v}">Back up to a file</button><button class="btn dng" style="margin-top:10px" data-a="wipe" data-v="${v}">Delete this career</button>`); },
-  backup(v) { const c = cards[v - 1]; A.close(); if (!backup(+v, `Hoquei ${(c.n || c.m).replace(/[^\p{L}\p{N} -]/gu, '').trim()} ${tr(fmtDate(c.d))}.json`)) toast('Could not save: storage is full'); },
+  backup(v) { if (G && !doSave()) return; cards ||= SLOTS.map(glance); const c = cards[v - 1]; if (!G) A.close(); if (!backup(+v, `Hoquei ${(c.n || c.m).replace(/[^\p{L}\p{N} -]/gu, '').trim()} ${tr(fmtDate(c.d))}.json`)) toast('Could not save: storage is full'); },
   wipe(v) { const c = cards[v - 1]; open(() => SH.confirm('Delete this career?', c.bad ? 'It cannot be undone.' : `<span class="car" style="display:block;color:var(--tx);margin-bottom:10px">${whose(c)}</span>It cannot be undone, unless you have a backup.`, 'dowipe', v, 'Delete')); },
   dowipe(v) { const ok = wipe(+v); if (ok && +(pref('slot') ?? 1) === +v) pref('slot', 0); cards = null; go('title'); toast(ok ? 'Career deleted' : 'The career could not be deleted'); },
   restore(v) { pref('into', v); pick(); },
@@ -486,7 +502,7 @@ const A = {
   go(v) { ui.sw = 0; if (v === 'comp') ui.cp = ''; if (v !== 'duties') ui.job = 0; if (v === 'market' && ui.mk === 'offers' && !G.offers.length) ui.mk = 'find'; if (v === 'tactics' && scr !== 'prematch') { const f = pending(); ui.tm = f ? W.mySide(G, f) : W.myTeams(G)[0] || G.me; } go(v); },
   mday() { const f = pending(); if (!f) return go('home'); ui.sw = 0; ui.tm = W.mySide(G, f); ui.out = W.ready(G, ui.tm); doSave(); go('prematch'); },
   mplay() { A.mday(); if (scr === 'prematch' && !ui.out.length) startMatch(false); },
-  set(v, e) { const k = e.dataset.k; if (k === 'lt') { pref(k, v); return paint(); } if (['spd', 'vw', 'mt'].includes(k)) { if (k === 'mt') { live.tab = v; live.n = -1; live.dirty = 1; } else { pref(k, v); if (k === 'spd') live.spd = v; else live.show.setMode(v); } for (const b of e.parentNode.children) { b.classList.toggle('on', b === e); b.setAttribute('aria-selected', b === e); } return paint(); } if (k === 'lang') { pref('lang', v); setLang(v); document.documentElement.lang = v; return render(true); } if (k === 'lg') ui.name = $('#mgr').value; if (k === 'cp') ui.rd = 0; ui[k] = v; render(); },
+  set(v, e) { const k = e.dataset.k; if (k === 'lt') { pref(k, v); return paint(); } if (['spd', 'vw', 'mt'].includes(k)) { if (k === 'mt') { live.tab = v; live.n = -1; live.dirty = 1; } else if (k === 'spd') { pref(speedOf(live.show), v); live.sp = null; } else { pref(k, v); live.show.setMode(v); } for (const b of e.parentNode.children) { b.classList.toggle('on', b === e); b.setAttribute('aria-selected', b === e); } return paint(); } if (k.startsWith('o.')) { const o = k.slice(2); pref(o, v); if (o === 'lang') { setLang(v); document.documentElement.lang = v; } if (o === 'vw' && live) live.show.setMode(v); apply(); return render(true); } if (k === 'lg') ui.name = $('#mgr').value; if (k === 'cp') ui.rd = 0; ui[k] = v; render(); },
   train(v) { go('train', { tr: v }); },
   cands(v) { open(() => { const x = G.staff[v]; return `<h2>${Z.ROLES[v]}</h2><p class="sm mut" style="margin:6px 0 10px">${x ? `${esc(x.n)} has skill ${x.r}. Replacing them costs a pay-off of ${money(Z.severance(x))}.` : 'Nobody has the job now.'}</p>${G.cand[v].map((p, i) => `<section class="pan"><div class="row"><b class="grow">${esc(p.n)}</b><span class="sm mut num">${money(p.w)}/wk</span><span class="ov ${skCls(p.r)}">${p.r}</span></div><p class="sm mut" style="margin:4px 0 8px">${Z.effect(G, v, p.r)}</p><button class="btn" data-a="hire" data-v="${v}" data-n="${i}">Hire</button></section>`).join('') || '<p class="mut">Nobody else is looking for work this month.</p>'}`; }); },
   hire(v, e) { const n = G.cand[v][+e.dataset.n].n; if (!Z.hire(G, v, +e.dataset.n)) return toast('You cannot afford the pay-off'); sheet = null; doSave(); render(true); toast(`${n} joins your staff`); },
@@ -604,4 +620,4 @@ window.onAndroidBack = () => {
 };
 window.onAndroidPause = () => { if (G && G.me && scr !== 'match') doSave(); };
 window.__hpm = { Z, missing, setLang, tr, get G() { return G; }, get live() { return live; }, get scr() { return scr; }, W, M, R };
-setLang(pref('lang') || (/^pt/i.test(navigator.language) ? 'pt' : 'en')); document.documentElement.lang = getLang(); flush = watch(document.body); render(); window.onBackup();
+setLang(pref('lang') || (/^pt/i.test(navigator.language) ? 'pt' : 'en')); document.documentElement.lang = getLang(); apply(); flush = watch(document.body); render(); window.onBackup();

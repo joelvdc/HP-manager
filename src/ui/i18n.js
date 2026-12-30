@@ -39,7 +39,7 @@ export const sayLines = () => (lang === 'pt' ? PT_SAY : null), sideName = w => (
 const DAY = { Sun: 'dom', Mon: 'seg', Tue: 'ter', Wed: 'qua', Thu: 'qui', Fri: 'sex', Sat: 'sáb' }, MON = { Jan: 'jan', Feb: 'fev', Mar: 'mar', Apr: 'abr', May: 'mai', Jun: 'jun', Jul: 'jul', Aug: 'ago', Sep: 'set', Oct: 'out', Nov: 'nov', Dec: 'dez' };
 const DATE = /^(?:(Sun|Mon|Tue|Wed|Thu|Fri|Sat) )?(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( \d{4})?$/;
 /** Numbers the Portuguese way: 1 250 and 6,5. */
-const figures = s => s.replace(/(-?)€(\d[\d.,]*)([KM]?)/g, (_, g, n, u) => `${g}${n}${u === 'K' ? ' mil €' : u === 'M' ? ' M€' : ' €'}`).replace(/\d[\d.,]*\d/g, n => n.replace(/,(?=\d{3}(\D|$))/g, ' ').replace(/^(\d[\d ]*)\.(\d+)$/, '$1,$2'));
+const figures = s => s.replace(/(-?)€(\d[\d.,]*)([KM]?)/g, (_, g, n, u) => `${g}${n}${u === 'K' ? '\u00a0mil\u00a0€' : u === 'M' ? '\u00a0M€' : '\u00a0€'}`).replace(/\d[\d.,]*\d/g, n => n.replace(/,(?=\d{3}(\D|$))/g, '\u00a0').replace(/^(\d[\d\u00a0]*)\.(\d+)$/, '$1,$2'));
 
 export const missing = { on: null }; // the tests listen here for texts without a translation
 function phrase(s, deep) {

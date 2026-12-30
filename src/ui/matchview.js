@@ -26,7 +26,7 @@ export class MatchView {
   constructor(m, cols) {
     this.m = m; m.rec = true; this.flip = turned(m.half); this.cols = cols; this.A = new Map(); this.gone = new Set(); this.b = { x: L / 2, y: C, z: 0 }; this.own = this.look = null; this.t = m.poss; this.clock = 0; this.P = []; this.force = new Map();
     this.cam = { x: L / 2, y: C, z: 1 }; this.zoom = 1; this.sp = null; this.nextThink = this.nextRun = 0; this.sign = ''; this.fade = 0; this.net = 0; this.brk = this.hot = this.rush = 0;
-    this.held = 0; this.last = null; this.below = this.low = false; this.shown = [];
+    this.held = 0; this.last = null; this.below = this.low = false; this.shown = []; this.names = 'own'; this.big = false;
     this.lines(m.lines(), true); this.kickoff(m.h);
   }
   /** The engine lets the home team attack towards x = 40 all match long; after a change of ends the rink is drawn the other way round. Both benches stay on the timekeepers' side. */
@@ -292,7 +292,7 @@ export class MatchView {
   draw() {
     if (!this.bg) { this.resize(); if (!this.bg) return; } const g = this.g, z = this.cam.z, cw = this.cv.width, ch = this.cv.height, s = this.s * z, b = this.b, U = x => (this.flip ? L - x : x), V = y => (this.flip ? W - y : y), turn = this.flip ? PI : 0;
     const dx = clamp(cw / 2 - z * (this.ox + U(this.cam.x) * this.s), cw - cw * z, 0), dy = clamp(ch / 2 - z * (this.oy + V(this.cam.y) * this.s), ch - ch * z, 0), X = x => dx + z * (this.ox + U(x) * this.s), Y = y => dy + z * (this.oy + V(y) * this.s), dpr = this.d;
-    g.drawImage(this.bg, dx, dy, cw * z, ch * z); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineCap = g.lineJoin = 'round'; const R = max(this.s * lerp(1, z, .7) * .74, 7 * this.d), size = max(R * 1.25, 11 * this.d), no = [];
+    g.drawImage(this.bg, dx, dy, cw * z, ch * z); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineCap = g.lineJoin = 'round'; const R0 = max(this.s * lerp(1, z, .7) * .74, 7 * this.d), R = R0 * (this.big ? 1.16 : 1), size = max(R0 * 1.25, 11 * this.d) * (this.big ? 1.27 : 1), no = [];
     if (this.net) { g.fillStyle = `rgba(255,220,80,${this.net})`; const x = U(b.x) > L / 2 ? GL : L - GL - .92; g.fillRect(X(U(x)), Y(V(C - POST)), .92 * s, POST * 2 * s); }
     const all = [...this.team(0), ...this.team(1), ...this.gone].sort((p, q) => V(p.y) - V(q.y));
     for (const a of all) {
@@ -309,26 +309,38 @@ export class MatchView {
       g.restore(); const t = this.m.T[a.t].nos[a.u.p.i]; if (t) no.push({ a, c, x, y, t });
     }
     this.apart(no, size, cw, ch);
-    const h = this.own || (this.P[0] && this.P[0].r); if (h && !this.sign) {
+    let sign = null; const put = []; // put: where words stand already
+    if (this.sign) {
+      const t = tr(this.sign), n = ch * .1, at = v => ch * (v ? .88 : .12); g.font = `600 ${n}px "Barlow Condensed",sans-serif`; const w = g.measureText(t).width / 2, full = v => no.filter(q => abs(q.x - cw / 2) < w + size * .6 && abs(q.y - at(v)) < (n + size) * .5).length;
+      if (full(this.low) > full(!this.low)) this.low = !this.low; sign = [cw / 2, at(this.low), w, n]; put.push(sign); // at the top or at the bottom, wherever it hides no number
+    }
+    const h = this.own || (this.P[0] && this.P[0].r); if (h && !this.sign && this.names !== 'none') {
       const t = this.m.nm(h.u), n = max(R * 1.3, 11 * dpr), x = X(h.x), at = v => Y(h.y) + (v ? 1 : -1) * (R * 1.1 + n * .62); g.font = `600 ${n}px "Barlow Condensed",sans-serif`; const w = g.measureText(t).width / 2;
       const full = v => (at(v) < n * .6 || at(v) > ch - n * .6 ? 9 : 0) + no.filter(q => q.a !== h && abs(q.x - x) < w + size * .4 && abs(q.y - at(v)) < (n + size) * .42).length; if (full(this.below) > full(!this.below)) this.below = !this.below; // the name goes where it covers nobody's number
-      this.label(t, x, at(this.below), n);
+      this.label(t, x, at(this.below), n); put.push([x, at(this.below), w, n]);
+    }
+    if (this.names === 'all') { // the others in smaller letters, where they cover no number and no other word
+      const n = 10 * dpr; g.font = `600 ${n}px "Barlow Condensed",sans-serif`;
+      for (const a of all) if (a !== h || this.sign) {
+        const t = this.m.nm(a.u), x = X(a.x), at = v => Y(a.y) + (v ? -1 : 1) * (R * 1.1 + n * .6); if (a.wn !== n) { a.wn = n; a.wide = g.measureText(t).width / 2; } const w = a.wide;
+        const free = v => { const y = at(v); return x > w && x < cw - w && y > n * .6 && y < ch - n * .6 && !no.some(q => abs(q.x - x) < w + size * .45 && abs(q.y - y) < (n + size) * .42) && !put.some(q => abs(q[0] - x) < w + q[2] && abs(q[1] - y) < (n + q[3]) * .5); };
+        if (!free(a.up)) { if (!free(!a.up)) continue; a.up = !a.up; } this.label(t, x, at(a.up), n); put.push([x, at(a.up), w, n]);
+      }
     }
     const r = max(this.s * lerp(1, z, .6) * .24, 2.2 * dpr); let bx = X(b.x), by = Y(b.y) - b.z * s * .7; const sx = X(b.x) + b.z * s * .2, sy = Y(b.y) + r * .5 + b.z * s * .2;
     if (this.last && this.held > .02) { const x = X(this.last.x), y = Y(this.last.y), d = hypot(bx - x, by - y), far = R * (this.last.down > 0 ? 1.35 : 1.05) + r * .7, w = d > .5 ? atan2(by - y, bx - x) : this.last.face + turn; if (d < far) { const k = (far - d) * this.held; bx += cos(w) * k; by += sin(w) * k; } } // beside the player, not on the number
-    if (!this.flying) for (const n of no) { const d = hypot(bx - n.x, by - n.y) || .01, far = size * .5 + r * .5; if (d < far) { bx = n.x + (bx - n.x) / d * far; by = n.y + (by - n.y) / d * far; } }
+    if (!this.flying) for (let i = 0; i < 6; i++) for (const n of no) { const d = hypot(bx - n.x, by - n.y) || .01, far = size * .5 + r * .5; if (d < far) { bx = n.x + (bx - n.x) / d * far; by = n.y + (by - n.y) / d * far; } }
     g.fillStyle = 'rgba(60,30,0,.4)'; g.beginPath(); g.ellipse(sx, sy, r, r * .7, 0, 0, 7); g.fill();
+    this.under = this.flying || no.some(n => hypot(bx - n.x, by - n.y) < size * .4); const ball = () => { g.fillStyle = '#0c0c0e'; g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill(); g.lineWidth = max(1, r * .28); g.strokeStyle = '#fff'; g.stroke(); };
+    if (this.under) ball(); // a ball on its way, or in a crowd, passes under the numbers
     g.font = `700 ${size}px "Barlow Condensed",sans-serif`; g.lineJoin = 'round'; g.lineWidth = size * .24;
     for (const n of no) { g.strokeStyle = n.c; g.strokeText(n.t, n.x, n.y); } for (const n of no) { g.fillStyle = ink(n.c); g.fillText(n.t, n.x, n.y); } // after all the players, so that nobody hides them
-    g.fillStyle = '#0c0c0e'; g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill(); g.lineWidth = max(1, r * .28); g.strokeStyle = '#fff'; g.stroke(); this.shown = no; this.ballAt = [bx, by];
+    if (!this.under) ball(); this.shown = no; this.ballAt = [bx, by];
     const card = this.card; if (card && this.clock < card.until) {
       const x = X(card.a.x), y = Y(card.a.y), w = R * 1.1, k = R * 1.6, at = [[0, -2.3], [0, 2.3], [1.9, 0], [-1.9, 0], [1.7, -1.9], [-1.7, -1.9]].map(([q, v]) => [x + q * R, y + v * R]), full = ([q, v]) => (q < w / 2 || q > cw - w / 2 || v < k / 2 || v > ch - k / 2 ? 9 : 0) + no.filter(n => abs(n.x - q) < (w + size) / 2 && abs(n.y - v) < (k + size * .8) / 2).length;
       const [q, v] = at.reduce((o, a) => (full(a) < full(o) ? a : o)); g.fillStyle = card.c === 'red' ? '#d5262c' : '#2a6fdb'; g.strokeStyle = '#fff'; g.lineWidth = s * .08; g.beginPath(); g.rect(q - w / 2, v - k / 2, w, k); g.fill(); g.stroke(); this.cardAt = [q, v, w, k];
     } else this.cardAt = null;
-    if (this.sign) {
-      const n = ch * .1, at = v => ch * (v ? .88 : .12); g.font = `600 ${n}px "Barlow Condensed",sans-serif`; const w = g.measureText(tr(this.sign)).width / 2, full = v => no.filter(q => abs(q.x - cw / 2) < w + size * .6 && abs(q.y - at(v)) < (n + size) * .5).length;
-      if (full(this.low) > full(!this.low)) this.low = !this.low; this.label(this.sign, cw / 2, at(this.low), n); // at the top or at the bottom, wherever it hides no number
-    }
+    if (sign) this.label(this.sign, sign[0], sign[1], sign[3]);
     if (this.fade) { g.fillStyle = `rgba(8,14,18,${this.fade * .8})`; g.fillRect(0, 0, cw, ch); }
   }
   /** Moves shirt numbers off each other where players stand close together, and into the picture at its edges. */

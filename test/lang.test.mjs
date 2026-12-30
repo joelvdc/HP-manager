@@ -20,7 +20,7 @@ test('the dictionary keeps every slot of a phrase', () => {
 });
 test('numbers, money, dates and articles', () => {
   setLang('pt');
-  for (const [a, b] of [['€12.3K', '12,3 mil €'], ['€1.25M', '1,25 M€'], ['Sat 12 Dec', 'sáb, 12 dez'], ['3rd', '3.º'], ['1,250', '1 250'], ['FC Porto win the Taça de Portugal', 'FC Porto conquista a Taça de Portugal']]) assert.equal(tr(a), b);
+  for (const [a, b] of [['€12.3K', '12,3 mil €'], ['€1.25M', '1,25 M€'], ['Sat 12 Dec', 'sáb, 12 dez'], ['3rd', '3.º'], ['1,250', '1 250'], ['FC Porto win the Taça de Portugal', 'FC Porto conquista a Taça de Portugal']]) assert.equal(tr(a), b.replace(/(?<=\d) (?=\d|mil|M?€)|(?<=mil) /g, '\u00a0')); // an amount stays on one line
   setLang('en'); assert.equal(tr('€12.3K'), '€12.3K');
 });
 test('two seasons of news and the events of many matches are all in Portuguese', () => {
