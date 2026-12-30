@@ -7,10 +7,10 @@ import { FORMS, FORMN, MENT, PRESS, STYLE, ROT, ON, bestXI, available, bestBench
 import { wageFor, ATTR, POS, POSNAME, COUNTRY, age, value, ovrAt, fam, GKP, SET } from '../engine/player.js';
 import { MatchView, ink, kits, contrast, turned } from './matchview.js';
 import { Show } from './story.js';
-import { save, load, pref } from './store.js';
+import { save, load, glance, wipe, backup, pick, outcome, waiting, picked, parse, SLOTS, pref } from './store.js';
 import { tr, setLang, getLang, watch, missing, LANGS } from './i18n.js';
 
-let G = null, scr = 'title', ui = {}, sheet = null, toastT = 0, live = null;
+let G = null, scr = 'title', ui = {}, sheet = null, toastT = 0, live = null, slot = 1, cards = null; // cards: what is in the slots, until something changes there
 const app = document.getElementById('app');
 const $ = (s, e = app) => e.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -74,11 +74,16 @@ const CAP = ['Captain', 'Vice-captain'], armb = (k = 0) => `<i class="cap" role=
 const capTag = p => { const k = p.c ? W.captains(G, p.c).indexOf(p.i) : -1; return k === 0 || (k === 1 && W.own(G, p.c)) ? ' ' + armb(k) : ''; };
 const plRow = (p, right, act = 'player', cls = '') => `<button class="pl ${cls}" data-a="${act}" data-v="${p.i}">${pos(p.p)}<span class="grow"><span class="nm" style="display:block">${esc(p.n)}${capTag(p)}</span><span class="sm mut">${age(p, G.y)} yrs, ${p.nt} ${status(p)}</span></span>${right}</button>`;
 
+/** A career as the title screen shows it: club, manager, season and date. */
+const whose = c => `${c.n ? bar(c) : '<b>Looking for a club</b>'}<span class="ell" translate="no">${esc(c.m)}</span><span class="sm mut">${c.y}/${String((c.y + 1) % 100).padStart(2, '0')}, ${fmtDate(c.d)}</span>`;
 // ---------------------------------------------------------------- screens
 const S = {
   title() {
-    const has = ui.saved === undefined ? (ui.saved = !!load()) : ui.saved;
-    return `<div class="title"><h1 translate="no">Hóquei<br>Manager</h1><p class="mut" style="margin-bottom:14px">Hóquei em patins, season 2026/27</p>${has ? '<button class="btn pri" data-a="cont">Continue career</button>' : ''}<button class="btn ${has ? '' : 'pri'}" data-a="new">New career</button><div style="margin-top:14px">${seg('lang', Object.entries(LANGS), getLang())}</div><button class="btn" data-a="about">About the game</button></div>`;
+    cards ||= SLOTS.map(glance); const last = +(pref('slot') ?? 1);
+    const card = (c, n) => (!c ? `<div class="sv no"><button class="btn" data-a="new" data-v="${n}">New career</button><button class="btn" data-a="restore" data-v="${n}">Open a backup</button></div>`
+      : c.bad ? `<div class="sv"><p class="grow sm">${c.bad === 2 ? 'This career needs a newer version of the game.' : 'This career cannot be read. The file is damaged.'}</p><button class="btn dng" data-a="wipe" data-v="${n}">Delete</button></div>`
+        : `<div class="sv${n === last ? ' on' : ''}"><button class="go" data-a="cont" data-v="${n}"><span class="grow">${whose(c)}</span><b>Continue</b></button><button class="mo" data-a="slot" data-v="${n}" aria-label="Back up or delete">⋯</button></div>`);
+    return `<div class="title"><h1 translate="no">Hóquei <br>Manager</h1><p>Hóquei em patins, season 2026/27</p>${cards.map((c, i) => card(c, i + 1)).join('')}<div style="margin-top:12px">${seg('lang', Object.entries(LANGS), getLang())}</div><button class="btn" data-a="about">About the game</button></div>`;
   },
   pick() {
     const lg = ui.lg || 'pt', cs = W.topClubs(G, lg).filter(c => !c.par).sort((a, b) => b.rep - a.rep), id = ui.pick || 'POR';
@@ -320,7 +325,7 @@ const go = (s, x) => { scr = s; sheet = null; if (x) Object.assign(ui, x); rende
 const open = (h, lock) => { sheet = { h, lock }; render(true); };
 function toast(t) { clearTimeout(toastT); const o = $('.toast'); if (o) o.remove(); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; app.append(d); toastT = setTimeout(() => d.remove(), 2600); }
 function busy(t) { let b = $('.busy'); if (!t) { if (b) b.remove(); return; } if (!b) { b = document.createElement('div'); b.className = 'busy'; app.append(b); } b.textContent = t; }
-const doSave = () => { const ok = save(G); ui.saved = true; if (!ok) toast('Could not save: storage is full'); return ok; };
+const doSave = () => { const ok = save(G, slot); cards = null; pref('slot', slot); if (!ok) setTimeout(() => toast('Could not save: storage is full')); return ok; }; // the message waits for the next screen to be drawn
 
 // ---------------------------------------------------------------- time
 let working = false, toastLater = '';
@@ -444,13 +449,30 @@ function talk(k) {
 }
 
 // ---------------------------------------------------------------- actions
+/** Go to a career. Nothing chosen on the screens of another one counts here. */
+function play(g, n) { G = g; slot = n; ui = {}; live = null; sheet = null; toastLater = ''; W.dirty(); }
+const leave = () => { G = null; live = null; go('title'); window.onBackup(); };
+/** A backup file was written or chosen. The app may have been closed and opened again while the player was choosing. */
+window.onBackup = () => {
+  const what = outcome(); if (what) toast({ saved: 'Backup saved', failed: 'The file could not be saved or read', large: 'This file is too large for a backup' }[what]);
+  if (scr !== 'title' || working || !waiting()) return; // a chosen file waits until the title screen is there
+  const s = picked(), o = parse(s); if (o.why) return toast(o.why);
+  const free = SLOTS.filter(i => !glance(i)), want = +pref('into'), n = free.includes(want) ? want : free[0]; if (!n) return toast('Delete a career first to make room for the backup');
+  let g; try { g = W.migrate(o.G); W.dirty(); W.nextMatch(g); W.captains(g, g.me); } catch (e) { return toast('This backup is damaged or incomplete'); }
+  const r = R.s; R.s = o.R; const ok = save(g, n); R.s = r; cards = null; sheet = null; render(); toast(ok ? 'Backup opened. Tap Continue to play.' : 'Could not save: storage is full');
+};
 const A = {
   about() { open(() => SH.about()); },
   none() {}, close() { sheet = null; render(true); },
-  cont() { G = load(); if (!G) return toast('That save could not be read'); if (G.jobs) return go('jobs'); go(W.seasonOver(G) ? 'review' : 'home'); },
-  new() { if (ui.saved && !ui.sure) { ui.sure = 1; return open(() => SH.confirm('Start again?', 'A new career replaces your saved one once you pick a club.', 'new', '', 'Start a new career')); } ui.sure = 0; app.insertAdjacentHTML('beforeend', '<div class="busy">Building squads…</div>'); setTimeout(() => { G = W.newGame((Date.now() ^ (Math.random() * 1e9)) | 0); go('pick', { lg: 'pt', pick: 'POR' }); }, 30); },
+  cont(v) { const g = load(+v); if (!g) { cards[v - 1] = { bad: 1 }; render(); return toast('That save could not be read'); } play(W.migrate(g), +v); pref('slot', v); if (G.jobs) return go('jobs'); go(W.seasonOver(G) ? 'review' : 'home'); },
+  new(v) { working = true; app.insertAdjacentHTML('beforeend', '<div class="busy">Building squads…</div>'); setTimeout(() => { working = false; play(W.newGame((Date.now() ^ (Math.random() * 1e9)) | 0), +v); go('pick', { lg: 'pt', pick: 'POR' }); }, 30); },
+  slot(v) { const c = cards[v - 1]; open(() => `<div class="car">${whose(c)}</div><p class="sm mut" style="margin:10px 0 12px">A backup is a file with the whole career. Keep it somewhere safe, or open it on another phone.</p><button class="btn pri" data-a="backup" data-v="${v}">Back up to a file</button><button class="btn dng" style="margin-top:10px" data-a="wipe" data-v="${v}">Delete this career</button>`); },
+  backup(v) { const c = cards[v - 1]; A.close(); if (!backup(+v, `Hoquei ${(c.n || c.m).replace(/[^\p{L}\p{N} -]/gu, '').trim()} ${tr(fmtDate(c.d))}.json`)) toast('Could not save: storage is full'); },
+  wipe(v) { const c = cards[v - 1]; open(() => SH.confirm('Delete this career?', c.bad ? 'It cannot be undone.' : `<span class="car" style="display:block;color:var(--tx);margin-bottom:10px">${whose(c)}</span>It cannot be undone, unless you have a backup.`, 'dowipe', v, 'Delete')); },
+  dowipe(v) { const ok = wipe(+v); if (ok && +(pref('slot') ?? 1) === +v) pref('slot', 0); cards = null; go('title'); toast(ok ? 'Career deleted' : 'The career could not be deleted'); },
+  restore(v) { pref('into', v); pick(); },
   pickclub(v) { ui.name = $('#mgr').value; ui.pick = v; render(true); },
-  start() { const n = ($('#mgr').value || '').trim() || 'Manager'; W.takeJob(G, ui.pick || 'POR', n); doSave(); go('duties', { job: 1 }); },
+  start() { const n = ($('#mgr').value || '').trim() || 'Manager'; if (glance(slot)) return leave(); /* never replace a career */ W.takeJob(G, ui.pick || 'POR', n); doSave(); go('duties', { job: 1 }); },
   go(v) { ui.sw = 0; if (v === 'comp') ui.cp = ''; if (v !== 'duties') ui.job = 0; if (v === 'market' && ui.mk === 'offers' && !G.offers.length) ui.mk = 'find'; if (v === 'tactics' && scr !== 'prematch') { const f = pending(); ui.tm = f ? W.mySide(G, f) : W.myTeams(G)[0] || G.me; } go(v); },
   mday() { const f = pending(); if (!f) return go('home'); ui.sw = 0; ui.tm = W.mySide(G, f); ui.out = W.ready(G, ui.tm); doSave(); go('prematch'); },
   mplay() { A.mday(); if (scr === 'prematch' && !ui.out.length) startMatch(false); },
@@ -499,12 +521,12 @@ const A = {
   doneg(v, e) { const o = G.offers.find(x => x.i == e.dataset.o), r = M.answer(G, o, 'ask', Math.round(+$('#ask').value)); sheet = null; doSave(); render(true); toast({ agreed: 'They agree to your price. Accept to complete the sale.', walked: 'They have walked away.', final: `Their final offer is ${money(o.f)}.` }[r]); },
   expand(v) { if (M.expand(G, +v)) { doSave(); render(true); toast('Building work has started'); } }, youth() { if (M.upgradeYouth(G)) { doSave(); render(true); toast('Academy upgraded'); } },
   loan() { if (M.takeLoan(G, M.maxLoan(W.me(G)))) { doSave(); render(true); toast('Loan paid into your account'); } },
-  save() { if (doSave()) toast('Saved'); }, quit() { doSave(); G = null; go('title'); },
+  save() { if (doSave()) toast('Saved'); }, quit() { if (doSave()) leave(); },
   mpause() { if (live.show.locked) return toast('The shoot-out is under way'); stopMatch('stop'); },
   mskip() { live.show.skip(); paint(); },
   talk(v) { talk(+v); render(true); },
   msel(v) {
-    const m = live.m, t = live.t, id = +v, all = m.all(t), a = all.find(u => u.p.i === live.sw), b = all.find(u => u.p.i === id); if (!a || a === b) { live.sw = a === b ? 0 : id; return render(true); }
+    const m = live.m, t = live.t, id = +v, all = m.all(t), a = all.find(u => u.p.i === live.sw), b = all.find(u => u.p.i === id); if (!a || !b || a === b) { live.sw = a === b ? 0 : id; return render(true); }
     const gk = x => x.p.p === 'GK', net = x => x.k === 0 && !m.T[t].pull; live.sw = 0;
     if (a.k >= 0 && b.k >= 0) net(a) || net(b) ? toast('The goalkeeper stays in goal') : m.swap(t, a, b); else if (a.k < 0 && b.k < 0) live.sw = id;
     else { const on = a.k >= 0 ? a : b, off = on === a ? b : a; if (gk(off) !== net(on)) toast(net(on) ? 'Only a goalkeeper can go in goal' : 'A goalkeeper cannot play out'); else m.sub(t, on, off, true); }
@@ -565,10 +587,10 @@ window.addEventListener('resize', () => { if (live && scr === 'match') live.view
 /** Android back button. Returns true when the game handled it. */
 window.onAndroidBack = () => {
   if (working) return true; if (sheet) { if (!sheet.lock) A.close(); return true; }
-  if (scr === 'title') return false; if (scr === 'pick') { G = null; go('title'); return true; }
+  if (scr === 'title') return false; if (scr === 'pick') { leave(); return true; }
   if (scr === 'match') { A.mpause(); return true; } if (['full', 'review', 'jobs'].includes(scr) || (scr === 'duties' && ui.job)) return true;
   if (scr === 'home') { doSave(); return false; } if (scr === 'comp' && ui.cp) { A.cp(''); return true; } if (['duties', 'staff', 'train'].includes(scr)) go('club'); else if (scr !== 'prematch' && pending()) A.mday(); else go('home'); return true;
 };
 window.onAndroidPause = () => { if (G && G.me && scr !== 'match') doSave(); };
 window.__hpm = { Z, missing, setLang, tr, get G() { return G; }, get live() { return live; }, get scr() { return scr; }, W, M, R };
-setLang(pref('lang') || (/^pt/i.test(navigator.language) ? 'pt' : 'en')); document.documentElement.lang = getLang(); flush = watch(document.body); render();
+setLang(pref('lang') || (/^pt/i.test(navigator.language) ? 'pt' : 'en')); document.documentElement.lang = getLang(); flush = watch(document.body); render(); window.onBackup();

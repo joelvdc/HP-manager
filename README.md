@@ -17,7 +17,8 @@ An offline management game for Android about rink hockey (hóquei em patins, hoc
 - B teams and an under-19 side. Run them yourself or leave them to an assistant.
 - Transfers, contracts, scouting, staff, training, academy, arena, ticket prices, finances and a board that can sack you.
 - In Portuguese (Portugal) and English. Switch at any time, also in the middle of a career.
-- One career, saved automatically on the phone. No internet, no ads, no permissions.
+- Three careers, saved automatically on the phone. Each can be saved to a backup file, to keep it safe or to open it on another phone.
+- No internet, no ads, no permissions.
 
 National teams are not in the game.
 
@@ -59,6 +60,7 @@ Clubs and players are plain text in `data/`. See [data/README.md](data/README.md
 | `src/ui/matchview.js` | Acts out each touch of the ball in 2D; cannot change a result |
 | `src/ui/story.js` | Picks the highlights and writes the commentary |
 | `src/ui/i18n.js` | Translates every text as it is shown; the engine and the saves stay in English |
+| `src/ui/store.js` | The three saved careers and their backup files |
 | `src/ui/pt.js` | The Portuguese texts and commentary |
 | `src/ui/` | Screens |
 | `android/` | Android app that hosts the game page |

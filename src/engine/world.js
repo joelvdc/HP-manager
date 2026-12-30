@@ -110,9 +110,11 @@ function addClub(G, k, lg) {
   dirty(); fill(G, c, k.pl && k.pl.length ? 10 : 11, k.pl && k.pl.length ? 5 : -2, k.pl && k.pl.length ? 10 : 5);
   return c;
 }
+/** The format of a saved career. Raise it when an older version of the game could not read a new save, and teach `migrate` the difference. */
+export const SAVE = 1;
 export function newGame(seed = Date.now()) {
   R.s = seed | 0;
-  const G = { v: 1, d: day(2026, 9, 1), y: 2026, me: null, mgr: '', C: {}, P: {}, nid: 1, F: [], cups: {}, inbox: [], offers: [], hist: [], champs: [], fin: {}, balH: [], conf: 60, rec: [0, 0, 0], jobs: null };
+  const G = { v: SAVE, d: day(2026, 9, 1), y: 2026, me: null, mgr: '', C: {}, P: {}, nid: 1, F: [], cups: {}, inbox: [], offers: [], hist: [], champs: [], fin: {}, balH: [], conf: 60, rec: [0, 0, 0], jobs: null };
   for (const lg in CLUBS) for (const k of CLUBS[lg]) addClub(G, k, lg);
   for (const c of clubs(G)) setFinances(G, c);
   dirty();
@@ -126,8 +128,8 @@ export function newGame(seed = Date.now()) {
   });
   return G;
 }
-/** For saves from older versions. */
-export const migrate = G => G;
+/** For saves and backups from older versions: brings them to the format of this one. */
+export const migrate = G => { G.v = SAVE; return G; };
 export function quick(G, f) { // a score without playing the match, for dates that have already passed
   const e = (G.C[f.h].rep - G.C[f.a].rep) * .03, go = x => { let n = 0, p = Math.exp(-x), s = p; const u = rnd(); while (u > s && n < 14) { n++; p *= x / n; s += p; } return n; };
   f.s = [go(3.6 * Math.exp(e)), go(3.2 * Math.exp(-e))]; const ag = aggregate(G, f) || [0, 0]; if (f.ko && f.s[0] + ag[0] === f.s[1] + ag[1]) f.p = rnd() < .5 ? [4, 3] : [3, 4];
