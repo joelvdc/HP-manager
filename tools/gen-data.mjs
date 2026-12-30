@@ -13,9 +13,9 @@ const squads = {}, staff = {};
 let cur;
 for (const [s, i] of lines('squads.txt')) {
   if (s.startsWith('# ')) { cur = squads[s.slice(2)] = []; continue; }
-  const [n, pos, o, born, nt] = s.split('|'), y = parseInt(born, 10);
-  if (!/^(GK|DF|MF|FW)$/.test(pos) || !(o >= 35 && o <= 96) || !(y >= 1974 && y <= 2012) || !known.has(nt)) bad('squads.txt', i, s);
-  cur.push([n, pos, +o, YEAR - y, nt]);
+  const [n, pos, o, born, nt, no] = s.split('|'), y = parseInt(born, 10);
+  if (!/^(GK|DF|MF|FW)$/.test(pos) || !(o >= 35 && o <= 96) || !(y >= 1974 && y <= 2012) || !known.has(nt) || (no && (!(no >= 1 && no <= 99) || cur.some(p => p[5] === +no)))) bad('squads.txt', i, s);
+  cur.push([n, pos, +o, YEAR - y, nt, ...(no ? [+no] : [])]);
 }
 for (const [s, i] of lines('staff.txt')) { const [id, k, n] = s.split('|'); if (!/^(hc|as)$/.test(k) || !n) bad('staff.txt', i, s); (staff[id] ||= {})[k] = n; }
 

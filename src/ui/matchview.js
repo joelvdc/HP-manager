@@ -26,14 +26,14 @@ export class MatchView {
   constructor(m, cols) {
     this.m = m; m.rec = true; this.flip = turned(m.half); this.cols = cols; this.A = new Map(); this.gone = new Set(); this.b = { x: L / 2, y: C, z: 0 }; this.own = this.look = null; this.t = m.poss; this.clock = 0; this.P = []; this.force = new Map();
     this.cam = { x: L / 2, y: C, z: 1 }; this.zoom = 1; this.sp = null; this.nextThink = this.nextRun = 0; this.sign = ''; this.fade = 0; this.net = 0; this.brk = this.hot = this.rush = 0;
-    this.no = new Map(); for (let t = 0; t < 2; t++) { const a = m.all(t), gk = a.filter(u => u.p.p === 'GK'), sk = a.filter(u => u.p.p !== 'GK').sort((x, y) => x.p.i - y.p.i); gk.sort((x, y) => (y.k === 0) - (x.k === 0) || y.sec - x.sec).forEach((u, i) => this.no.set(u, i ? 10 : 1)); sk.forEach((u, i) => this.no.set(u, i + 2)); }
+    this.held = 0; this.last = null; this.below = this.low = false; this.shown = [];
     this.lines(m.lines(), true); this.kickoff(m.h);
   }
   /** The engine lets the home team attack towards x = 40 all match long; after a change of ends the rink is drawn the other way round. Both benches stay on the timekeepers' side. */
   gate(t) { return { x: t ? 24 : 16, y: this.flip ? .4 : W - .4 }; }
   attach(cv) { this.cv = cv; this.g = cv.getContext('2d'); this.bg = null; this.resize(); }
   resize() {
-    const r = this.cv.getBoundingClientRect(), d = min(window.devicePixelRatio || 1, 2.5); if (!r.width) return;
+    const r = this.cv.getBoundingClientRect(), d = min(window.devicePixelRatio || 1, 2.5); if (!r.width) return; this.d = d;
     this.cv.width = max(1, Math.round(r.width * d)); this.cv.height = max(1, Math.round(r.height * d));
     this.s = min(this.cv.width / (L + PAD * 2), this.cv.height / (W + PAD * 2));
     this.ox = (this.cv.width - L * this.s) / 2; this.oy = (this.cv.height - W * this.s) / 2; this.bg = this.rink(1.4);
@@ -281,6 +281,7 @@ export class MatchView {
     }
     for (const a of this.gone) if (gap(a, this.gate(a.t)) < .7) { this.gone.delete(a); this.A.delete(a.u); }
     if (this.own) { const a = this.own, s = this.stick(a), k = min(1, dt * 20); b.x = lerp(b.x, s.x, k); b.y = lerp(b.y, s.y, k); b.z *= .8; }
+    const by1 = this.own || (!this.flying && on.filter(a => gap(a, b) < 1.6).sort((p1, q1) => gap(p1, b) - gap(q1, b))[0]); if (by1) this.last = by1; this.held = lerp(this.held, by1 ? 1 : 0, min(1, dt * 14));
     this.fade = max(0, this.fade - dt * 2.6); this.net = max(0, this.net - dt);
     const c = this.cam, z = this.zoom, k = min(1, dt * 2), w = this.look || b; c.z = lerp(c.z, z === 1 ? 1 : this.sp && this.sp.kind !== 'kick' ? z + .3 : z, k); c.x = lerp(c.x, w.x, k * 1.4); c.y = lerp(c.y, w.y, k * 1.4);
   }
@@ -290,8 +291,8 @@ export class MatchView {
   // ---------------------------------------------------------------- drawing
   draw() {
     if (!this.bg) { this.resize(); if (!this.bg) return; } const g = this.g, z = this.cam.z, cw = this.cv.width, ch = this.cv.height, s = this.s * z, b = this.b, U = x => (this.flip ? L - x : x), V = y => (this.flip ? W - y : y), turn = this.flip ? PI : 0;
-    const dx = clamp(cw / 2 - z * (this.ox + U(this.cam.x) * this.s), cw - cw * z, 0), dy = clamp(ch / 2 - z * (this.oy + V(this.cam.y) * this.s), ch - ch * z, 0), X = x => dx + z * (this.ox + U(x) * this.s), Y = y => dy + z * (this.oy + V(y) * this.s), dpr = min(window.devicePixelRatio || 1, 2.5);
-    g.drawImage(this.bg, dx, dy, cw * z, ch * z); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineCap = g.lineJoin = 'round'; const R = this.s * lerp(1, z, .7) * .74;
+    const dx = clamp(cw / 2 - z * (this.ox + U(this.cam.x) * this.s), cw - cw * z, 0), dy = clamp(ch / 2 - z * (this.oy + V(this.cam.y) * this.s), ch - ch * z, 0), X = x => dx + z * (this.ox + U(x) * this.s), Y = y => dy + z * (this.oy + V(y) * this.s), dpr = this.d;
+    g.drawImage(this.bg, dx, dy, cw * z, ch * z); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineCap = g.lineJoin = 'round'; const R = max(this.s * lerp(1, z, .7) * .74, 7 * this.d), size = max(R * 1.25, 11 * this.d), no = [];
     if (this.net) { g.fillStyle = `rgba(255,220,80,${this.net})`; const x = U(b.x) > L / 2 ? GL : L - GL - .92; g.fillRect(X(U(x)), Y(V(C - POST)), .92 * s, POST * 2 * s); }
     const all = [...this.team(0), ...this.team(1), ...this.gone].sort((p, q) => V(p.y) - V(q.y));
     for (const a of all) {
@@ -305,14 +306,38 @@ export class MatchView {
         else { const st = sin(a.leg * 2.1) * min(1, v / 4), push = abs(st) * R * .35; g.strokeStyle = '#11161a'; g.lineWidth = R * .36; for (const q of [-1, 1]) { const out = (q * st > 0 ? push : 0); g.beginPath(); g.moveTo(-R * .1 - out, q * (R * .55 + out)); g.lineTo(R * .72 - out, q * (R * .45 + out * .6)); g.stroke(); } } // skates push out in turn
         g.fillStyle = c; g.strokeStyle = a === this.own ? '#fff' : 'rgba(10,14,18,.6)'; g.lineWidth = s * (a === this.own ? .15 : .1); g.beginPath(); g.ellipse(0, 0, R1 * .84, R1 * 1.04, 0, 0, 7); g.fill(); g.stroke();
       }
-      g.restore(); if (!flat) { g.fillStyle = ink(c); g.font = `700 ${R * 1.25}px "Barlow Condensed",sans-serif`; g.fillText(this.no.get(a.u) || '', x, y + R * .07); }
+      g.restore(); const t = this.m.T[a.t].nos[a.u.p.i]; if (t) no.push({ a, c, x, y, t });
     }
-    const card = this.card; if (card && this.clock < card.until) { g.fillStyle = card.c === 'red' ? '#d5262c' : '#2a6fdb'; g.strokeStyle = '#fff'; g.lineWidth = s * .08; g.beginPath(); g.rect(X(card.a.x) - R * .55, Y(card.a.y) - R * 3.1, R * 1.1, R * 1.6); g.fill(); g.stroke(); }
-    const h = this.own || (this.P[0] && this.P[0].r); if (h && !this.sign) this.label(this.m.nm(h.u), X(h.x), Y(h.y) + (V(h.y) < 2.6 ? 1 : -1) * R * 1.85, max(R * 1.3, 11 * dpr));
-    const bx = X(b.x), by = Y(b.y), r = max(this.s * lerp(1, z, .6) * .24, 2.2 * dpr);
-    g.fillStyle = 'rgba(60,30,0,.4)'; g.beginPath(); g.ellipse(bx + b.z * s * .2, by + r * .5 + b.z * s * .2, r, r * .7, 0, 0, 7); g.fill(); g.fillStyle = '#0c0c0e'; g.beginPath(); g.arc(bx, by - b.z * s * .7, r, 0, 7); g.fill(); g.lineWidth = max(1, r * .28); g.strokeStyle = '#fff'; g.stroke();
-    if (this.sign) this.label(this.sign, cw / 2, ch * .13, ch * .1);
+    this.apart(no, size, cw, ch);
+    const h = this.own || (this.P[0] && this.P[0].r); if (h && !this.sign) {
+      const t = this.m.nm(h.u), n = max(R * 1.3, 11 * dpr), x = X(h.x), at = v => Y(h.y) + (v ? 1 : -1) * (R * 1.1 + n * .62); g.font = `600 ${n}px "Barlow Condensed",sans-serif`; const w = g.measureText(t).width / 2;
+      const full = v => (at(v) < n * .6 || at(v) > ch - n * .6 ? 9 : 0) + no.filter(q => q.a !== h && abs(q.x - x) < w + size * .4 && abs(q.y - at(v)) < (n + size) * .42).length; if (full(this.below) > full(!this.below)) this.below = !this.below; // the name goes where it covers nobody's number
+      this.label(t, x, at(this.below), n);
+    }
+    const r = max(this.s * lerp(1, z, .6) * .24, 2.2 * dpr); let bx = X(b.x), by = Y(b.y) - b.z * s * .7; const sx = X(b.x) + b.z * s * .2, sy = Y(b.y) + r * .5 + b.z * s * .2;
+    if (this.last && this.held > .02) { const x = X(this.last.x), y = Y(this.last.y), d = hypot(bx - x, by - y), far = R * (this.last.down > 0 ? 1.35 : 1.05) + r * .7, w = d > .5 ? atan2(by - y, bx - x) : this.last.face + turn; if (d < far) { const k = (far - d) * this.held; bx += cos(w) * k; by += sin(w) * k; } } // beside the player, not on the number
+    if (!this.flying) for (const n of no) { const d = hypot(bx - n.x, by - n.y) || .01, far = size * .5 + r * .5; if (d < far) { bx = n.x + (bx - n.x) / d * far; by = n.y + (by - n.y) / d * far; } }
+    g.fillStyle = 'rgba(60,30,0,.4)'; g.beginPath(); g.ellipse(sx, sy, r, r * .7, 0, 0, 7); g.fill();
+    g.font = `700 ${size}px "Barlow Condensed",sans-serif`; g.lineJoin = 'round'; g.lineWidth = size * .24;
+    for (const n of no) { g.strokeStyle = n.c; g.strokeText(n.t, n.x, n.y); } for (const n of no) { g.fillStyle = ink(n.c); g.fillText(n.t, n.x, n.y); } // after all the players, so that nobody hides them
+    g.fillStyle = '#0c0c0e'; g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill(); g.lineWidth = max(1, r * .28); g.strokeStyle = '#fff'; g.stroke(); this.shown = no; this.ballAt = [bx, by];
+    const card = this.card; if (card && this.clock < card.until) {
+      const x = X(card.a.x), y = Y(card.a.y), w = R * 1.1, k = R * 1.6, at = [[0, -2.3], [0, 2.3], [1.9, 0], [-1.9, 0], [1.7, -1.9], [-1.7, -1.9]].map(([q, v]) => [x + q * R, y + v * R]), full = ([q, v]) => (q < w / 2 || q > cw - w / 2 || v < k / 2 || v > ch - k / 2 ? 9 : 0) + no.filter(n => abs(n.x - q) < (w + size) / 2 && abs(n.y - v) < (k + size * .8) / 2).length;
+      const [q, v] = at.reduce((o, a) => (full(a) < full(o) ? a : o)); g.fillStyle = card.c === 'red' ? '#d5262c' : '#2a6fdb'; g.strokeStyle = '#fff'; g.lineWidth = s * .08; g.beginPath(); g.rect(q - w / 2, v - k / 2, w, k); g.fill(); g.stroke(); this.cardAt = [q, v, w, k];
+    } else this.cardAt = null;
+    if (this.sign) {
+      const n = ch * .1, at = v => ch * (v ? .88 : .12); g.font = `600 ${n}px "Barlow Condensed",sans-serif`; const w = g.measureText(tr(this.sign)).width / 2, full = v => no.filter(q => abs(q.x - cw / 2) < w + size * .6 && abs(q.y - at(v)) < (n + size) * .5).length;
+      if (full(this.low) > full(!this.low)) this.low = !this.low; this.label(this.sign, cw / 2, at(this.low), n); // at the top or at the bottom, wherever it hides no number
+    }
     if (this.fade) { g.fillStyle = `rgba(8,14,18,${this.fade * .8})`; g.fillRect(0, 0, cw, ch); }
+  }
+  /** Moves shirt numbers off each other where players stand close together, and into the picture at its edges. */
+  apart(no, size, cw, ch) {
+    const w = size * .98, h = size * .86; for (const n of no) n.y += size * .05;
+    for (let k = 0; k < 12; k++) {
+      for (let i = 0; i < no.length; i++) for (let j = i + 1; j < no.length; j++) { const p = no[i], q = no[j], dx = (q.x - p.x) / w, dy = (q.y - p.y) / h || .01, d = hypot(dx, dy); if (d < 1) { const m = (1 - d) / d * .5; p.x -= dx * m * w; q.x += dx * m * w; p.y -= dy * m * h; q.y += dy * m * h; } }
+      for (const n of no) { if (n.x > -size && n.x < cw + size) n.x = clamp(n.x, w / 2, cw - w / 2); if (n.y > -size && n.y < ch + size) n.y = clamp(n.y, h / 2, ch - h / 2); }
+    }
   }
   label(t, x, y, size) { const g = this.g; t = tr(t); g.font = `600 ${size}px "Barlow Condensed",sans-serif`; g.lineWidth = size * .24; g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,248,235,.88)'; g.strokeText(t, x, y); g.fillStyle = '#14100a'; g.fillText(t, x, y); }
 }

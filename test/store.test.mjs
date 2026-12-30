@@ -45,7 +45,8 @@ test('a slot that cannot be read is never shown as empty, and is left alone', ()
 test('the previous save survives a failed one', () => { clear(); const G = career(7, 'POR', 'Ana'); for (const n of S.SLOTS) { S.save(G, n); const s = box['hpm.save' + (n > 1 ? n : '')]; full = true; assert.equal(S.save(career(8, 'SLB', 'X'), n), false); full = false; assert.equal(box['hpm.save' + (n > 1 ? n : '')], s); } });
 test('a backup opens as the same career, also one from version 1.0', () => {
   clear(); const G = career(8, 'POR', 'Ana', 5); S.save(G, 1); const s = box['hpm.save'], o = S.parse(s); assert.equal(o.R, R.s); assert.deepEqual(o.G, S.load(1)); assert.ok(S.parse('\uFEFF' + s).G);
-  box['hpm.save'] = OLD; S.glance(1); const v = S.parse(box['hpm.save']); assert.equal(v.G.mgr, 'Rui Lopes'); R.s = v.R; assert.ok(S.save(W.migrate(v.G), 2)); assert.deepEqual(S.load(2), JSON.parse(OLD).G);
+  box['hpm.save'] = OLD; S.glance(1); const v = S.parse(box['hpm.save']); assert.equal(v.G.mgr, 'Rui Lopes'); R.s = v.R; assert.ok(S.save(W.migrate(v.G), 2)); const n = S.load(2); assert.equal(n.inbox.shift().t, 'Shirt numbers'); delete n.no1; for (const k in n.C) { delete n.C[k].nos; delete n.C[k].nw; }
+  const was = JSON.parse(OLD).G; was.nid = n.nid; assert.deepEqual(n, was, 'only the shirt numbers are new');
 });
 test('other files are refused, with the reason in both languages', () => {
   clear(); const G = career(9, 'POR', 'Ana', 2); S.save(G, 1); const s = box['hpm.save'], o = JSON.parse(s), but = f => { const x = JSON.parse(s); f(x); return JSON.stringify(x); };

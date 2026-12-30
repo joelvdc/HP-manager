@@ -21,7 +21,7 @@ export class Match {
     this.opt = opt; // {neutral, knockout, agg:[h,a]}
     this.sec = 0; this.half = 1; this.done = false; this.pause = null; this.phase = rnd() * 9;
     this.T = sides.map(s => ({
-      id: s.id, name: s.name, cp: s.cp || [], tac: { rot: 1, ...s.tac }, ai: s.ai, talk: s.talk || 0, boost: 0, L: s.xi.map((p, k) => this.unit(p, k)), B: s.bench.map(p => this.unit(p, -1)),
+      id: s.id, name: s.name, cp: s.cp || [], nos: s.nos || {}, tac: { rot: 1, ...s.tac }, ai: s.ai, talk: s.talk || 0, boost: 0, L: s.xi.map((p, k) => this.unit(p, k)), B: s.bench.map(p => this.unit(p, -1)),
       short: [], fouls: 0, pull: false, to: 2, lr: 0,
       st: { sh: 0, on: 0, xg: 0, pos: 0, pa: 0, ok: 0, fo: 0, pen: 0, penG: 0, dfh: 0, dfhG: 0, bl: 0, ye: 0, re: 0, pp: 0, ppG: 0 },
     }));

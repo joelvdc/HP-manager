@@ -1,6 +1,7 @@
 // Transfers, contracts, loans from the bank and stadium work.
 import { rnd, ri, rf, pick, clamp, wpick, money } from './util.js';
 import { value, wageFor, age } from './player.js';
+import { settleNumbers } from './numbers.js';
 import { squad, me, news, ledger, dirty, windowOpen, topClubs, LG, own } from './world.js';
 import { bestXI, FORMS } from './tactics.js';
 import { remember } from './staff.js';
@@ -33,12 +34,12 @@ export function willJoin(G, p, club) {
 }
 export function move(G, p, to, fee, wage, years) {
   const from = p.c; if (own(G, from)) remember(G, p); if (from) ledger(G, from, 'sales', fee); if (to) ledger(G, to, 'buys', -fee);
-  p.c = to; p.l = 0; p.bk = 0; p.w = wage; p.x = G.y + years; p.m = 75; dirty();
+  p.c = to; p.l = 0; p.bk = 0; p.w = wage; p.x = G.y + years; p.m = 75; dirty(); settleNumbers(G);
   G.offers = G.offers.filter(o => o.p !== p.i);
   (G.deals ||= []).unshift([G.d, p.n, from, to, fee]); if (G.deals.length > 60) G.deals.length = 60;
 }
 export const payoff = (G, p) => Math.round(p.w * 52 * clamp(p.x - G.y - .5, .25, 3) * .5);
-export function release(G, p) { const pay = payoff(G, p); ledger(G, G.me, 'wages', -pay); remember(G, p); p.c = 0; p.l = 0; dirty(); return pay; }
+export function release(G, p) { const pay = payoff(G, p); ledger(G, G.me, 'wages', -pay); remember(G, p); p.c = 0; p.l = 0; dirty(); settleNumbers(G); return pay; }
 
 function buyFor(G, c) { // one attempt by an AI club to strengthen its weakest position
   const s = squad(G, c.id), xi = bestXI(s, c.tac.form); let wk = 0, wo = 99;

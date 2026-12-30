@@ -1,6 +1,7 @@
 // Game state, calendar and competitions. `G` is plain JSON so it can be saved as is.
 import { CLUBS, POOL, FIXTURES, NATIONS } from '../data.gen.js';
 import { R, rnd, ri, rf, pick, clamp, shuffle, day, dayIso, dow, dt, money } from './util.js';
+import { settleNumbers, settleTeam, renumber, preseason, wore } from './numbers.js';
 import { newPlayer, randomName, age, wageFor, bump, SKA, SHO, PAS, DRI, DEF, STA, SET, GKP } from './player.js';
 import { FORMS, ON, BENCH, defaultTactic, bestXI, bestBench, bestForm, available } from './tactics.js';
 import { Match } from './match.js';
@@ -106,7 +107,7 @@ const newClub = (k, lg, top = true) => ({ id: k.id, n: k.n, lg, top, st: k.st, c
 function addClub(G, k, lg) {
   const c = G.C[k.id] = newClub(k, lg);
   if (lg === 'pt2' && k.id.endsWith('B') && G.C[k.id.slice(0, -1)]) { c.par = k.id.slice(0, -1); G.C[c.par].b = c.id; c.yl = G.C[c.par].yl; }
-  for (const [n, pos, o, a, nt] of k.pl || []) if (a + G.y - 2026 <= 42 || G.y === 2026) addPlayer(G, n, pos, o, a + G.y - 2026, k.id, nt); // ages in the data are those of 2026
+  for (const [n, pos, o, a, nt, no] of k.pl || []) if (a + G.y - 2026 <= 42 || G.y === 2026) { const p = addPlayer(G, n, pos, o, a + G.y - 2026, k.id, nt); if (no) (c.nos ||= {})[p.i] = no; } // ages in the data are those of 2026
   dirty(); fill(G, c, k.pl && k.pl.length ? 10 : 11, k.pl && k.pl.length ? 5 : -2, k.pl && k.pl.length ? 10 : 5);
   return c;
 }
@@ -114,10 +115,10 @@ function addClub(G, k, lg) {
 export const SAVE = 1;
 export function newGame(seed = Date.now()) {
   R.s = seed | 0;
-  const G = { v: SAVE, d: day(2026, 9, 1), y: 2026, me: null, mgr: '', C: {}, P: {}, nid: 1, F: [], cups: {}, inbox: [], offers: [], hist: [], champs: [], fin: {}, balH: [], conf: 60, rec: [0, 0, 0], jobs: null };
+  const G = { v: SAVE, no1: 1, d: day(2026, 9, 1), y: 2026, me: null, mgr: '', C: {}, P: {}, nid: 1, F: [], cups: {}, inbox: [], offers: [], hist: [], champs: [], fin: {}, balH: [], conf: 60, rec: [0, 0, 0], jobs: null };
   for (const lg in CLUBS) for (const k of CLUBS[lg]) addClub(G, k, lg);
   for (const c of clubs(G)) setFinances(G, c);
-  dirty();
+  dirty(); settleNumbers(G);
   for (const lg in FIXTURES) for (const [d, r, h, a] of FIXTURES[lg]) add(G, { d: dayIso(d), k: lg, r, h, a, ...(lg === 'pt2' ? { q: G.C[h].z } : {}) });
   // The real entries and draws of 2026/27. Two clubs in a row meet, the first one at home first.
   startCups(G, {
@@ -129,7 +130,16 @@ export function newGame(seed = Date.now()) {
   return G;
 }
 /** For saves and backups from older versions: brings them to the format of this one. */
-export const migrate = G => { G.v = SAVE; return G; };
+export const migrate = G => { G.v = SAVE; dirty(); numbers(G); return G; };
+/** Careers from before 1.11 have no shirt numbers. Real players get their real ones, at their old club or a new one. */
+function numbers(G) {
+  if (G.no1) return; G.no1 = 1; const real = {}, old = {};
+  for (const lg in CLUBS) for (const k of CLUBS[lg]) for (const [n, , , a, , no] of k.pl || []) if (no) real[`${n}|${2026 - a}`] = [k.id, no];
+  for (const k in G.P) { const p = G.P[k], r = real[`${p.n}|${p.b}`]; if (!r) continue; old[k] = r[1]; if (p.c === r[0]) (G.C[p.c].nos ||= {})[k] = r[1]; }
+  settleNumbers(G, old, true);
+  if (G.me) for (const [, id] of clubTeams(G)) if (!preseason(G, id)) G.C[id].nw = squad(G, id).map(p => p.i); // the manager may still choose
+  if (G.me) news(G, 'Shirt numbers', 'Every player now has a number of their own. You can change the numbers of your team until each player plays their next match: go to Squad, then Shirt numbers.');
+}
 export function quick(G, f) { // a score without playing the match, for dates that have already passed
   const e = (G.C[f.h].rep - G.C[f.a].rep) * .03, go = x => { let n = 0, p = Math.exp(-x), s = p; const u = rnd(); while (u > s && n < 14) { n++; p *= x / n; s += p; } return n; };
   f.s = [go(3.6 * Math.exp(e)), go(3.2 * Math.exp(-e))]; const ag = aggregate(G, f) || [0, 0]; if (f.ko && f.s[0] + ag[0] === f.s[1] + ag[1]) f.p = rnd() < .5 ? [4, 3] : [3, 4];
@@ -177,7 +187,7 @@ export function takeJob(G, id, mgr) {
   if (G.me && G.me !== id && G.C[G.me]) { G.C[G.me].mgr = ''; for (const [, t] of clubTeams(G)) for (const p of squad(G, t)) remember(G, p); }
   G.F = G.F.filter(f => f.k !== 'pf' || f.s);
   G.me = id; if (mgr) G.mgr = mgr; G.conf = 60; G.jobs = null; G.offers = []; G.inbox = []; G.fin = {}; G.balH = [[G.d, G.C[id].bal]];
-  makeYouth(G); initStaff(G); const c = me(G); c.mgr = G.mgr; c.tac.form = bestForm(squad(G, id), c.tac.form); autoPick(G); friendlies(G);
+  makeYouth(G); initStaff(G); const c = me(G); c.mgr = G.mgr; c.tac.form = bestForm(squad(G, id), c.tac.form); autoPick(G); friendlies(G); settleNumbers(G);
   G.goal = objective(G, c);
   news(G, `Welcome to ${c.n}`, `The board expects you to ${G.goal.t.toLowerCase()} this season. You have ${money(c.bal)} in the bank. Good luck, ${G.mgr}.`);
 }
@@ -395,10 +405,10 @@ export function finalRank(G, lg, z) {
 
 // ---------------------------------------------------------------- playing matches
 export function side(G, id) {
-  callUp(G, id); const c = G.C[id], s = squad(G, id);
-  if (mine(G, id)) { fixLineup(G, id); return { id, name: c.n, cp: captains(G, id), tac: c.tac, ai: false, xi: c.xi.map(i => G.P[i]).filter(Boolean), bench: c.bn.map(i => G.P[i]) }; }
+  callUp(G, id); settleTeam(G, id); const c = G.C[id], s = squad(G, id), nos = c.nos;
+  if (mine(G, id)) { fixLineup(G, id); return { id, name: c.n, nos, cp: captains(G, id), tac: c.tac, ai: false, xi: c.xi.map(i => G.P[i]).filter(Boolean), bench: c.bn.map(i => G.P[i]) }; }
   const t = { ...c.tac, form: bestForm(s, c.tac.form) }, by = Object.fromEntries(s.map(p => [p.i, p])), xi = bestXI(s, t.form);
-  return { id, name: c.n, cp: captains(G, id), tac: t, ai: true, talk: own(G, id) ? assistantTalk(G) : 0, xi: xi.map(i => by[i]).filter(Boolean), bench: bestBench(s, xi).map(i => by[i]) };
+  return { id, name: c.n, nos, cp: captains(G, id), tac: t, ai: true, talk: own(G, id) ? assistantTalk(G) : 0, xi: xi.map(i => by[i]).filter(Boolean), bench: bestBench(s, xi).map(i => by[i]) };
 }
 export function makeMatch(G, f) {
   const S = [side(G, f.h), side(G, f.a)], gap = G.C[f.h].rep - G.C[f.a].rep;
@@ -428,6 +438,7 @@ export function commit(G, f, m) {
       if (u.red === 2) { p.s = 2; if (id === G.me) news(G, `${p.n} suspended`, 'Sent off: out for two matches.', 'inj'); } // a red card for a third blue one ends with the match
       else if (Math.floor(p.y / 4) > Math.floor(was / 4)) { p.s = 1; if (id === G.me) news(G, `${p.n} suspended`, `${p.y} blue cards this season mean one match out.`, 'inj'); }
     }
+    wore(G.C[id], in_);
     if (real) for (const p of squad(G, id)) if (!in_.has(p.i)) { if (p.s) p.s--; if (p.o > G.C[id].rep - 2) p.m = clamp(p.m - .6, 15, 100); }
     if (EU[f.k] && res >= 0) ledger(G, id, 'prize', (res ? 3500 : 1200) * EU[f.k].pay);
   }
@@ -466,7 +477,7 @@ export function nextDay(G) {
   }
   if (mine && mine.build && G.d >= mine.build.d) { mine.cap += mine.build.n; news(G, 'Arena work finished', `${mine.st} now holds ${mine.cap.toLocaleString('en')} people.`, 'win'); mine.build = null; }
   if (x.getUTCDate() === 1) { const was = mine && snapshot(G); develop(G); if (mine) { report(G, was); seekers(G); } }
-  settleCaptains(G);
+  settleCaptains(G); settleNumbers(G);
   if (!mine) return;
   dayScout(G);
   const m = x.getUTCMonth() + 1, dd = x.getUTCDate();
@@ -570,7 +581,7 @@ export function rollover(G) {
   }
   dirty(); restock(G); ageReports(G); setBase(G);
   G.F = []; for (const lg in LG) makeLeague(G, lg);
-  makeLeague(G, 'u19'); startCups(G, E); friendlies(G);
+  makeLeague(G, 'u19'); startCups(G, E); friendlies(G); renumber(G);
   for (const c of clubs(G)) { if (c.lg === 'u19') continue; if (c.id !== G.me) c.bal = Math.round(c.bal * .5 + wealth(c) * .7); const b = c.bal, tk = c.tk; setFinances(G, c); c.bal = b; if (c.id === G.me) c.tk = tk; }
   G.fin = {}; G.offers = [];
   if (rv.down && !LG[rv.lg].sub) return { sacked: 'down' };

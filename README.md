@@ -13,6 +13,7 @@ An offline management game for Android about rink hockey (hóquei em patins, hoc
 - A match engine for the sport itself: two halves of 25 minutes, five a side with rolling substitutions, a 45-second attack, blue cards and power plays, direct free hits at the 10th team foul and every fifth after it, penalties, time-outs, an extra skater for the goalkeeper in the last minutes, extra time and shoot-outs.
 - Watch a match in full 2D, as highlights with commentary in between, or as commentary alone. Scorers, cards and injuries stay on screen. Live scores, tactics changes and team talks.
 - Choose a captain and a vice-captain for each team.
+- Every player has a shirt number, the real one where it is known. Change the numbers before the season starts, or swap two players' numbers.
 - Drag players to swap them on the tactics rink, also during a match.
 - B teams and an under-19 side. Run them yourself or leave them to an assistant.
 - Transfers, contracts, scouting, staff, training, academy, arena, ticket prices, finances and a board that can sack you.
@@ -55,6 +56,7 @@ Clubs and players are plain text in `data/`. See [data/README.md](data/README.md
 | `src/engine/match.js` | Match engine, one pass, dribble or shot at a time |
 | `src/engine/world.js` | Calendar, leagues, cups, play-offs, season change |
 | `src/engine/tactics.js` | Formations, line-ups |
+| `src/engine/numbers.js` | Shirt numbers |
 | `src/engine/market.js` | Transfers, contracts, arena, academy |
 | `src/engine/staff.js` | Staff, scouting, monthly training report |
 | `src/ui/matchview.js` | Acts out each touch of the ball in 2D; cannot change a result |
